@@ -1,0 +1,162 @@
+[
+ {
+  "id": 1,
+  "title": "كتاب المقدمات",
+  "count": 680,
+  "first": 1,
+  "last": 680,
+  "chapters": 83
+ },
+ {
+  "id": 2,
+  "title": "كتاب الأدب",
+  "count": 47,
+  "first": 681,
+  "last": 727,
+  "chapters": 16
+ },
+ {
+  "id": 3,
+  "title": "كتاب أدب الطعام",
+  "count": 51,
+  "first": 728,
+  "last": 778,
+  "chapters": 17
+ },
+ {
+  "id": 4,
+  "title": "كتاب اللباس",
+  "count": 35,
+  "first": 779,
+  "last": 813,
+  "chapters": 10
+ },
+ {
+  "id": 5,
+  "title": "كتاب آداب النوم",
+  "count": 31,
+  "first": 814,
+  "last": 844,
+  "chapters": 4
+ },
+ {
+  "id": 6,
+  "title": "كتاب السلام",
+  "count": 49,
+  "first": 845,
+  "last": 893,
+  "chapters": 13
+ },
+ {
+  "id": 7,
+  "title": "كتاب عيادة المريض وتشييع الميت والصلاة عليه وحضور دفنه",
+  "count": 62,
+  "first": 894,
+  "last": 955,
+  "chapters": 22
+ },
+ {
+  "id": 8,
+  "title": "كتاب آداب السفر",
+  "count": 35,
+  "first": 956,
+  "last": 990,
+  "chapters": 14
+ },
+ {
+  "id": 9,
+  "title": "كتاب الفضائل",
+  "count": 277,
+  "first": 991,
+  "last": 1267,
+  "chapters": 52
+ },
+ {
+  "id": 10,
+  "title": "كتاب الاعتكاف",
+  "count": 3,
+  "first": 1268,
+  "last": 1270,
+  "chapters": 1
+ },
+ {
+  "id": 11,
+  "title": "كتاب الحج",
+  "count": 14,
+  "first": 1271,
+  "last": 1284,
+  "chapters": 1
+ },
+ {
+  "id": 12,
+  "title": "كتاب الجهاد",
+  "count": 91,
+  "first": 1285,
+  "last": 1375,
+  "chapters": 7
+ },
+ {
+  "id": 13,
+  "title": "كتاب العلم",
+  "count": 17,
+  "first": 1376,
+  "last": 1392,
+  "chapters": 1
+ },
+ {
+  "id": 14,
+  "title": "كتاب حمد الله تعالى وشكره",
+  "count": 4,
+  "first": 1393,
+  "last": 1396,
+  "chapters": 1
+ },
+ {
+  "id": 15,
+  "title": "كتاب الصلاة على رسول الله ﷺ",
+  "count": 11,
+  "first": 1397,
+  "last": 1407,
+  "chapters": 1
+ },
+ {
+  "id": 16,
+  "title": "كتاب الأذكار",
+  "count": 57,
+  "first": 1408,
+  "last": 1464,
+  "chapters": 6
+ },
+ {
+  "id": 17,
+  "title": "كتاب الدعوات",
+  "count": 46,
+  "first": 1465,
+  "last": 1510,
+  "chapters": 4
+ },
+ {
+  "id": 18,
+  "title": "كتاب الأمور المنهي عنها",
+  "count": 297,
+  "first": 1511,
+  "last": 1807,
+  "chapters": 116
+ },
+ {
+  "id": 19,
+  "title": "كتاب المنثورات والملح",
+  "count": 61,
+  "first": 1808,
+  "last": 1868,
+  "chapters": 1
+ },
+ {
+  "id": 20,
+  "title": "كتاب الاستغفار",
+  "count": 28,
+  "first": 1869,
+  "last": 1896,
+  "chapters": 2
+ }
+]
