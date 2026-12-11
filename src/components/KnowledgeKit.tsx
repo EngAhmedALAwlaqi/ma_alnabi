@@ -3,7 +3,7 @@
  * وخط زمني — حتى تكون كل الأبواب بنفس الترتيب والألوان.
  */
 import React, { useState } from "react";
-import { LayoutAnimation, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, UIManager, View } from "react-native";
+import { LayoutAnimation, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, UIManager, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
@@ -14,6 +14,8 @@ import { Chip, FadeInView, ScreenHeader } from "./ui";
 import { COLORS, RADIUS, SHADOW } from "../constants/theme";
 import { FONTS } from "../constants/fonts";
 import { toArabicNumerals } from "../utils/arabicNumerals";
+import { ReadingText } from "../utils/readingScale";
+import { shareCard } from "./ShareCard";
 
 if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
@@ -29,7 +31,7 @@ export const KnowledgeScreen: React.FC<{ title: string; subtitle?: string; child
   children,
 }) => (
   <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
-    <StatusBar style="dark" />
+    <StatusBar style="auto" />
     <ScrollView contentContainerStyle={{ paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
       <ScreenHeader title={title} subtitle={subtitle} onBack={() => (router.canGoBack() ? router.back() : router.replace("/knowledge"))} />
       {children}
@@ -46,18 +48,20 @@ export const TopicHero: React.FC<{ icon: IconName; label: string; quote: string;
   stats,
 }) => (
   <FadeInView style={styles.hero}>
-    <IslamicWatermark opacity={0.07} size={200} />
-    <Text style={styles.heroQuote} accessibilityLabel={`${label}: ${quote}`}>
-      {quote}
-    </Text>
-    {!!source && <Text style={styles.heroSource}>{source}</Text>}
-    {!!stats && <Text style={styles.heroStats}>{stats}</Text>}
+    <View style={styles.heroInner}>
+      <IslamicWatermark opacity={0.05} size={190} />
+      <Text style={styles.heroQuote} accessibilityLabel={`${label}: ${quote}`}>
+        {quote}
+      </Text>
+      {!!source && <Text style={styles.heroSource}>{source}</Text>}
+      {!!stats && <Text style={styles.heroStats}>{stats}</Text>}
+    </View>
   </FadeInView>
 );
 
 /* ---------- بطاقة قابلة للتوسيع ---------- */
 export const ExpandableCard: React.FC<{
-  index?: number;
+  index?: number | string;
   icon?: IconName;
   /** حرف يظهر بدل الأيقونة (للأشخاص) */
   avatar?: string;
@@ -119,12 +123,12 @@ export const ExpandableCard: React.FC<{
           <View style={styles.cardBody}>
             {!!evidence && (
               <View style={styles.evidence}>
-                <Text style={styles.evidenceText}>{evidence}</Text>
+                <ReadingText style={styles.evidenceText}>{evidence}</ReadingText>
               </View>
             )}
             {!!details && <Text style={styles.details}>{details}</Text>}
-            {sections?.map((sec) => (
-              <View key={sec.label} style={styles.section}>
+            {sections?.map((sec, si) => (
+              <View key={sec.label + si} style={styles.section}>
                 <View style={styles.sectionHead}>
                   <Ionicons name={sec.icon ?? "ellipse"} size={sec.icon ? 14 : 7} color={COLORS.goldInk} />
                   <Text style={styles.sectionLabel}>{sec.label}</Text>
@@ -151,7 +155,7 @@ export const ExpandableCard: React.FC<{
             {!!shareText && (
               <Pressable accessibilityRole="button"
                 style={styles.shareBtn}
-                onPress={() => Share.share({ message: `${shareText}\n\nمن تطبيق «مع النبي ﷺ»` }).catch(() => {})}
+                onPress={() => shareCard({ kind: title, text: shareText, source, message: `${shareText}\n\nمن تطبيق «مع النبي ﷺ»` })}
               >
                 <Ionicons name="share-social-outline" size={16} color={COLORS.goldDeep} />
                 <Text style={styles.shareText}>مشاركة</Text>
@@ -176,29 +180,31 @@ export const TimelineItem: React.FC<{
   time: string;
   icon: IconName;
   title: string;
-  text: string;
+  text?: string;
   source?: string;
   last?: boolean;
   highlight?: boolean;
   delay?: number;
-}> = ({ time, icon, title, text, source, last, highlight, delay = 0 }) => (
+  children?: React.ReactNode;
+}> = ({ time, icon, title, text, source, last, highlight, delay = 0, children }) => (
   <FadeInView delay={delay} style={styles.tlRow}>
     <View style={styles.tlRail}>
       <View style={[styles.tlDot, highlight && styles.tlDotHi]}>
-        <Ionicons name={icon} size={16} color={highlight ? COLORS.brandDeep : COLORS.gold} />
+        <Ionicons name={icon} size={16} color={highlight ? COLORS.surface : COLORS.goldInk} />
       </View>
       {!last && <View style={styles.tlLine} />}
     </View>
     <View style={[styles.tlCard, highlight && styles.tlCardHi]}>
       <View style={styles.tlHead}>
-        <Text style={[styles.tlTitle, highlight && { color: COLORS.textOnDark }]}>{title}</Text>
-        <Text style={[styles.tlTime, highlight && { color: COLORS.goldLight }]}>{time}</Text>
+        <Text style={styles.tlTitle}>{title}</Text>
+        <Text style={styles.tlTime}>{time}</Text>
       </View>
-      <Text style={[styles.tlText, highlight && { color: COLORS.textOnDarkMuted }]}>{text}</Text>
+      {!!text && <Text style={styles.tlText}>{text}</Text>}
+      {children}
       {!!source && (
         <View style={styles.sourceRow}>
-          <Ionicons name="shield-checkmark" size={12} color={highlight ? COLORS.goldLight : COLORS.goldDeep} />
-          <Text style={[styles.sourceText, highlight && { color: COLORS.goldLight }]}>{source}</Text>
+          <Ionicons name="shield-checkmark" size={12} color={COLORS.goldDeep} />
+          <Text style={styles.sourceText}>{source}</Text>
         </View>
       )}
     </View>
@@ -237,11 +243,11 @@ export function TabsBar<K extends string>({
             accessibilityState={{ selected: on }}
             accessibilityLabel={t.count !== undefined ? `${t.label}، ${t.count}` : t.label}
           >
-            {t.icon ? <Ionicons name={t.icon} size={15} color={on ? COLORS.textOnDark : COLORS.gold} /> : null}
-            <Text style={[styles.tabText, on && { color: COLORS.textOnDark }]}>{t.label}</Text>
+            {t.icon ? <Ionicons name={t.icon} size={15} color={on ? COLORS.goldDeep : COLORS.goldInk} /> : null}
+            <Text style={[styles.tabText, on && { color: COLORS.goldDeep }]}>{t.label}</Text>
             {t.count !== undefined && (
-              <View style={[styles.tabCount, on && { backgroundColor: "rgba(215,173,65,0.25)" }]}>
-                <Text style={[styles.tabCountText, on && { color: COLORS.goldLight }]}>{toArabicNumerals(t.count)}</Text>
+              <View style={[styles.tabCount, on && { backgroundColor: COLORS.surface }]}>
+                <Text style={[styles.tabCountText, on && { color: COLORS.goldDeep }]}>{toArabicNumerals(t.count)}</Text>
               </View>
             )}
           </Pressable>
@@ -315,25 +321,36 @@ export const ExpandableText: React.FC<{ text: string; lines?: number; style?: an
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.background },
+  /* إطار مزدوج رفيع مثل حواشي المصحف: سطح فاتح بدل البني */
   hero: {
     marginHorizontal: 16,
     marginBottom: 6,
-    backgroundColor: COLORS.brand,
-    borderRadius: RADIUS.xl,
-    padding: 20,
+    backgroundColor: COLORS.surface,
+    borderRadius: RADIUS.lg,
+    borderWidth: 1,
+    borderColor: COLORS.successBorder,
+    padding: 5,
+    ...SHADOW.card,
+  },
+  heroInner: {
+    borderRadius: RADIUS.lg - 5,
+    borderWidth: 1,
+    borderColor: COLORS.borderSoft,
+    backgroundColor: COLORS.goldTint,
+    paddingVertical: 20,
+    paddingHorizontal: 18,
     overflow: "hidden",
-    ...SHADOW.strong,
   },
   heroTop: { flexDirection: "row-reverse", justifyContent: "space-between", alignItems: "center" },
-  heroStats: { marginTop: 6, fontSize: 12, color: COLORS.textOnDarkMuted, fontFamily: FONTS.regular, textAlign: "center" },
+  heroStats: { marginTop: 6, fontSize: 12, color: COLORS.textMuted, fontFamily: FONTS.regular, textAlign: "center" },
   heroQuote: {
     fontSize: 19,
     lineHeight: 34,
-    color: COLORS.textOnDark,
+    color: COLORS.textPrimary,
     fontFamily: FONTS.quranBold,
     textAlign: "center",
   },
-  heroSource: { marginTop: 10, fontSize: 12.5, color: COLORS.goldLight, fontFamily: FONTS.semiBold, textAlign: "center" },
+  heroSource: { marginTop: 10, fontSize: 12.5, color: COLORS.goldDeep, fontFamily: FONTS.semiBold, textAlign: "center" },
   card: {
     marginHorizontal: 16,
     marginTop: 12,
@@ -370,7 +387,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  tlDotHi: { backgroundColor: COLORS.goldLight, borderColor: COLORS.goldLight },
+  tlDotHi: { backgroundColor: COLORS.gold, borderColor: COLORS.gold },
   tlLine: { flex: 1, width: 2, backgroundColor: COLORS.border, marginVertical: 4 },
   tlCard: {
     flex: 1,
@@ -381,7 +398,7 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
     padding: 14,
   },
-  tlCardHi: { backgroundColor: COLORS.brand, borderColor: COLORS.brand },
+  tlCardHi: { backgroundColor: COLORS.goldTint, borderColor: COLORS.successBorder },
   tlTime: { fontSize: 11.5, color: COLORS.goldDeep, fontFamily: FONTS.bold, fontWeight: "700", textAlign: "right" },
   tlHead: { flexDirection: "row-reverse", alignItems: "baseline", justifyContent: "space-between", gap: 8 },
   tlTitle: { flexShrink: 1, fontSize: 16, color: COLORS.textPrimary, fontFamily: FONTS.bold, fontWeight: "800", textAlign: "right" },
@@ -390,8 +407,8 @@ const styles = StyleSheet.create({
   closingDecor: { color: COLORS.goldDeep, fontSize: 14, opacity: 0.7 },
   closingText: { marginTop: 8, fontSize: 16, lineHeight: 30, color: COLORS.brandSoft, fontFamily: FONTS.quranBold, textAlign: "center" },
   closingSource: { marginTop: 4, fontSize: 12, color: COLORS.textMuted, fontFamily: FONTS.semiBold },
-  cardAvatar: { width: 46, height: 46, borderRadius: 23, backgroundColor: COLORS.brand, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: COLORS.goldLight },
-  cardAvatarText: { fontSize: 19, color: COLORS.goldLight, fontFamily: FONTS.bold, fontWeight: "800" },
+  cardAvatar: { width: 46, height: 46, borderRadius: 23, backgroundColor: COLORS.goldTint, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: COLORS.successBorder },
+  cardAvatarText: { fontSize: 19, color: COLORS.goldDeep, fontFamily: FONTS.bold, fontWeight: "800" },
   cardMeta: { marginTop: 2, fontSize: 12, color: COLORS.textMuted, fontFamily: FONTS.regular, textAlign: "right" },
   section: { gap: 6 },
   sectionHead: { flexDirection: "row-reverse", alignItems: "center", gap: 6 },
@@ -421,7 +438,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.border,
   },
-  tabOn: { backgroundColor: COLORS.brand, borderColor: COLORS.brand },
+  tabOn: { backgroundColor: COLORS.goldTintStrong, borderColor: COLORS.successBorder },
   tabText: { fontSize: 13.5, color: COLORS.brandMid, fontFamily: FONTS.bold, fontWeight: "700" },
   tabCount: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, backgroundColor: COLORS.goldTint, alignItems: "center", justifyContent: "center" },
   tabCountText: { fontSize: 11, color: COLORS.goldDeep, fontFamily: FONTS.bold, fontWeight: "800" },

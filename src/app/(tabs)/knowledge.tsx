@@ -23,6 +23,7 @@ import { TopHeader } from "../../components/TopHeader";
 import { FONTS } from "../../constants/fonts";
 import { toArabicNumerals } from "../../utils/arabicNumerals";
 import { COLORS } from "../../constants/theme";
+import { SkyBand } from "../../components/SkyBand";
 
 // ─── Palette (مطابقة لهوية التطبيق بالكامل) ───────────────────────────────────
 const P = {
@@ -33,7 +34,7 @@ const P = {
   brownLight: COLORS.textMid,
   gold: COLORS.gold,
   goldWarm: COLORS.goldLight,
-  goldPale: COLORS.textOnDark,
+  goldPale: COLORS.cream,
   goldBorder: COLORS.border,
   cream: COLORS.surface,
   beige: COLORS.mapLandLight,
@@ -59,8 +60,28 @@ interface Category {
 
 const CATEGORIES: Category[] = [
   {
-    id: "1",
+    id: "sunan",
     num: "١",
+    title: "سنن النبي ﷺ",
+    subtitle: "الرواتب والضحى والوتر، بفضلها ودليلها",
+    iconFamily: "ionicons",
+    icon: "sunny-outline",
+    filters: ["hadith"],
+    tag: "الهدي",
+  },
+  {
+    id: "duas",
+    num: "٢",
+    title: "أدعية النبي ﷺ",
+    subtitle: "جوامع الدعاء التي كان يدعو بها",
+    iconFamily: "ionicons",
+    icon: "hand-left-outline",
+    filters: ["hadith"],
+    tag: "الهدي",
+  },
+  {
+    id: "1",
+    num: "٣",
     title: "شجرة النسب والعائلة",
     subtitle: "نسبه الشريف وآل بيته الأطهار",
     iconFamily: "material",
@@ -70,7 +91,7 @@ const CATEGORIES: Category[] = [
   },
   {
     id: "2",
-    num: "٢",
+    num: "٤",
     title: "الشمائل المحمدية",
     subtitle: "صفاته ونعوته الشريفة كأنك تراه ﷺ",
     iconFamily: "ionicons",
@@ -80,7 +101,7 @@ const CATEGORIES: Category[] = [
   },
   {
     id: "3",
-    num: "٣",
+    num: "٥",
     title: "الغزوات والخرائط",
     subtitle: "خريطة تفاعلية وخط زمني هجري",
     iconFamily: "ionicons",
@@ -90,7 +111,7 @@ const CATEGORIES: Category[] = [
   },
   {
     id: "5",
-    num: "٤",
+    num: "٦",
     title: "الصحابة رضي الله عنهم",
     subtitle: "سيّر من أحبّوه وجاهدوا في سبيله ﷺ",
     iconFamily: "ionicons",
@@ -100,7 +121,7 @@ const CATEGORIES: Category[] = [
   },
   {
     id: "6",
-    num: "٥",
+    num: "٧",
     title: "يوم في حياة النبي ﷺ",
     subtitle: "من صلاة الفجر حتى المنام الشريف",
     iconFamily: "ionicons",
@@ -110,7 +131,7 @@ const CATEGORIES: Category[] = [
   },
   {
     id: "7",
-    num: "٦",
+    num: "٨",
     title: "دبلوماسية النبي ﷺ",
     subtitle: "الرسائل والسفراء والعهود والمواثيق",
     iconFamily: "ionicons",
@@ -120,7 +141,7 @@ const CATEGORIES: Category[] = [
   },
   {
     id: "8",
-    num: "٧",
+    num: "٩",
     title: "تعامله مع أهله وبيته",
     subtitle: "الشمائل النبوية في المودة والوفاء وحسن العشرة",
     iconFamily: "ionicons",
@@ -130,7 +151,7 @@ const CATEGORIES: Category[] = [
   },
   {
     id: "9",
-    num: "٨",
+    num: "١٠",
     title: "المعجزات النبوية",
     subtitle: "دلائل النبوة ومعجزاته الباهرة",
     iconFamily: "ionicons",
@@ -316,6 +337,12 @@ export default function KnowledgeScreen() {
 
   const handleCardPress = useCallback((item: Category) => {
     switch (item.id) {
+      case "sunan":
+        router.push("/sunan");
+        break;
+      case "duas":
+        router.push("/duas");
+        break;
       case "1":
         router.push("/family-tree");
         break;
@@ -349,7 +376,7 @@ export default function KnowledgeScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
-      <StatusBar style="dark" />
+      <StatusBar style="auto" />
       <TabBarSafeArea>
 
       {/* الشريط العلوي المشترك */}
@@ -362,12 +389,17 @@ export default function KnowledgeScreen() {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        {/* عنوان ووصف الشاشة */}
-        <ScreenHeaderTitle />
+        {/* سماء هادئة خلف العنوان والبحث */}
+        <View>
+          <SkyBand height={190} />
 
-        {/* شريط البحث */}
-        <View style={styles.searchSection}>
-          <SearchBar value={searchQuery} onChange={setSearchQuery} />
+          {/* عنوان ووصف الشاشة */}
+          <ScreenHeaderTitle />
+
+          {/* شريط البحث */}
+          <View style={styles.searchSection}>
+            <SearchBar value={searchQuery} onChange={setSearchQuery} />
+          </View>
         </View>
 
         {/* عداد الأبواب */}
@@ -426,8 +458,8 @@ const styles = StyleSheet.create({
   // ── Header Title ──
   screenHeader: {
     paddingHorizontal: 18,
-    paddingTop: 6,
-    paddingBottom: 14,
+    paddingTop: 34,
+    paddingBottom: 22,
     alignItems: "flex-end",
   },
   screenHeaderTitle: {

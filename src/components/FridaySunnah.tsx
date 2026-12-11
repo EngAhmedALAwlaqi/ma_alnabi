@@ -170,7 +170,7 @@ export const FridayCurtain: React.FC<CurtainProps> = ({ visible, done, onToggle,
                     <Text style={styles.rowHint}>{item.hint}</Text>
                   </View>
                   <View style={[styles.check, isDone && styles.checkDone]}>
-                    {isDone ? <Ionicons name="checkmark" size={14} color={COLORS.surface} /> : null}
+                    {isDone ? <Ionicons name="checkmark" size={14} color={COLORS.onBrand} /> : null}
                   </View>
                 </Pressable>
               );
@@ -179,7 +179,7 @@ export const FridayCurtain: React.FC<CurtainProps> = ({ visible, done, onToggle,
 
           <Pressable onPress={close} style={({ pressed }) => [styles.startBtn, pressed && styles.pressed]} accessibilityRole="button">
             <Text style={styles.startText}>ابدأ يومك</Text>
-            <Ionicons name="chevron-up" size={16} color={COLORS.surface} />
+            <Ionicons name="chevron-up" size={16} color={COLORS.onBrand} />
           </Pressable>
         </View>
 
@@ -225,7 +225,7 @@ export const FridayCard: React.FC<{ done: number; onOpen: () => void }> = ({ don
 };
 
 const styles = StyleSheet.create({
-  backdrop: { backgroundColor: COLORS.brandDeep },
+  backdrop: { backgroundColor: COLORS.brandFillDeep },
   curtain: { position: "absolute", top: 0, left: 0, right: 0 },
   curtainBody: {
     backgroundColor: COLORS.background,
@@ -270,12 +270,12 @@ const styles = StyleSheet.create({
     flexDirection: "row-reverse",
     alignItems: "center",
     gap: 6,
-    backgroundColor: COLORS.brand,
+    backgroundColor: COLORS.brandFill,
     borderRadius: RADIUS.pill,
     paddingHorizontal: 26,
     minHeight: 46,
   },
-  startText: { fontSize: 15, color: COLORS.surface, fontFamily: FONTS.bold, fontWeight: "700" },
+  startText: { fontSize: 15, color: COLORS.onBrand, fontFamily: FONTS.bold, fontWeight: "700" },
   fringe: { flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 4, marginTop: -1 },
   scallop: { width: 22, height: 11, borderBottomLeftRadius: 11, borderBottomRightRadius: 11, backgroundColor: COLORS.gold },
 

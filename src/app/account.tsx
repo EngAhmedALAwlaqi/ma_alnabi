@@ -1,10 +1,9 @@
 /**
- * معلومات الحساب: الاسم الأول، اسم العائلة، البريد، الجوال (محفوظة على الجهاز).
- * كلمة المرور تظهر «قريباً» لأن التطبيق ما زال بلا خادم حسابات، وحفظها على الجهاز لا معنى له.
+ * معلوماتي: الاسم الأول واسم العائلة فقط (محفوظة على الجهاز، بلا حسابات).
+ * «حذف بياناتي» في الإعدادات.
  */
 import React, { useMemo, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import type { KeyboardTypeOptions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
@@ -14,16 +13,9 @@ import { FadeInView, PressableScale, ScreenHeader } from "../components/ui";
 import { useUser } from "../store/UserStore";
 import { COLORS, RADIUS, SHADOW } from "../constants/theme";
 import { FONTS } from "../constants/fonts";
+import { NAME_MAX, nameError } from "../utils/nameValidation";
 
 type IconName = keyof typeof Ionicons.glyphMap;
-
-const toLatinDigits = (v: string) => v.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-/** جوال سعودي: 05XXXXXXXX أو +9665XXXXXXXX أو 9665XXXXXXXX، أو أي رقم دولي يبدأ بـ + (٨–١٥ رقماً) */
-const isPhone = (v: string) => {
-  const d = toLatinDigits(v).replace(/[\s-]/g, "");
-  return /^05\d{8}$/.test(d) || /^(\+?966)5\d{8}$/.test(d) || /^\+\d{8,15}$/.test(d);
-};
 
 const Field: React.FC<{
   icon: IconName;
@@ -32,17 +24,14 @@ const Field: React.FC<{
   onChange: (v: string) => void;
   placeholder: string;
   error?: string | null;
-  keyboardType?: KeyboardTypeOptions;
-  autoCapitalize?: "none" | "words";
-  ltr?: boolean;
   first?: boolean;
   maxLength?: number;
-}> = ({ icon, label, value, onChange, placeholder, error, keyboardType, autoCapitalize = "none", ltr, first, maxLength = 40 }) => {
+}> = ({ icon, label, value, onChange, placeholder, error, first, maxLength = 40 }) => {
   const [focused, setFocused] = useState(false);
   return (
     <View style={[styles.field, !first && styles.fieldBorder]}>
       <View style={[styles.fieldIcon, focused && styles.fieldIconOn]}>
-        <Ionicons name={icon} size={17} color={focused ? COLORS.surface : COLORS.goldInk} />
+        <Ionicons name={icon} size={17} color={focused ? COLORS.onGold : COLORS.goldInk} />
       </View>
       <View style={styles.flex}>
         <Text style={[styles.fieldLabel, !!error && styles.fieldLabelErr]}>{label}</Text>
@@ -51,14 +40,13 @@ const Field: React.FC<{
           onChangeText={onChange}
           placeholder={placeholder}
           placeholderTextColor={COLORS.textMuted}
-          keyboardType={keyboardType}
-          autoCapitalize={autoCapitalize}
+          autoCapitalize="words"
           autoCorrect={false}
           maxLength={maxLength}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
-          style={[styles.input, ltr && styles.inputLtr]}
-          textAlign={ltr && value ? "left" : "right"}
+          style={styles.input}
+          textAlign="right"
           accessibilityLabel={label}
         />
         {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -79,25 +67,15 @@ function AccountForm() {
   const initial = state.profile;
   const [firstName, setFirstName] = useState(initial.firstName || state.name);
   const [lastName, setLastName] = useState(initial.lastName);
-  const [email, setEmail] = useState(initial.email);
-  const [phone, setPhone] = useState(initial.phone);
   const [tried, setTried] = useState(false);
   const [saved, setSaved] = useState(false);
 
   const errors = useMemo(
-    () => ({
-      firstName: !firstName.trim() ? "الاسم الأول مطلوب" : null,
-      email: email.trim() && !EMAIL_RE.test(email.trim()) ? "صيغة البريد غير صحيحة، مثال: name@mail.com" : null,
-      phone: phone.trim() && !isPhone(phone) ? "اكتب رقماً صحيحاً، مثال: 05XXXXXXXX" : null,
-    }),
-    [firstName, email, phone]
+    () => ({ firstName: nameError(firstName, true, "الاسم الأول"), lastName: nameError(lastName, false) }),
+    [firstName, lastName]
   );
-  const valid = !errors.firstName && !errors.email && !errors.phone;
-  const dirty =
-    firstName.trim() !== (initial.firstName || state.name) ||
-    lastName.trim() !== initial.lastName ||
-    email.trim() !== initial.email ||
-    toLatinDigits(phone.trim()) !== initial.phone;
+  const valid = !errors.firstName && !errors.lastName;
+  const dirty = firstName !== (initial.firstName || state.name) || lastName !== initial.lastName;
 
   const save = () => {
     setTried(true);
@@ -105,25 +83,21 @@ function AccountForm() {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
       return;
     }
-    updateProfile({
-      firstName: firstName.trim(),
-      lastName: lastName.trim(),
-      email: email.trim().toLowerCase(),
-      phone: toLatinDigits(phone.trim()).replace(/[\s-]/g, ""),
-    });
+    updateProfile({ firstName, lastName });
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     setSaved(true);
     setTimeout(() => setSaved(false), 2200);
   };
 
   const initials = firstName.trim().charAt(0) || "؟";
-  const show = (e: string | null) => (tried ? e : null);
+  // أخطاء الشكل (مسافة، رقم، رمز) تظهر فوراً، و«مطلوب» بعد محاولة الحفظ
+  const show = (e: string | null, v: string) => (tried || v ? e : null);
 
   return (
     <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
-      <StatusBar style="dark" />
+      <StatusBar style="auto" />
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <ScreenHeader title="معلومات الحساب" subtitle="اسمك وطرق التواصل معك" />
+        <ScreenHeader title="معلوماتي" />
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <FadeInView style={styles.avatarWrap}>
             <View style={styles.avatarRing}>
@@ -138,30 +112,8 @@ function AccountForm() {
 
           <Text style={styles.group}>الاسم</Text>
           <View style={styles.card}>
-            <Field first icon="person-outline" label="الاسم الأول" value={firstName} onChange={setFirstName} placeholder="مثال: عبدالله" error={show(errors.firstName)} autoCapitalize="words" maxLength={24} />
-            <Field icon="people-outline" label="اسم العائلة (اللقب)" value={lastName} onChange={setLastName} placeholder="مثال: القحطاني" autoCapitalize="words" maxLength={30} />
-          </View>
-
-          <Text style={styles.group}>التواصل</Text>
-          <View style={styles.card}>
-            <Field first icon="mail-outline" label="البريد الإلكتروني" value={email} onChange={setEmail} placeholder="name@mail.com" error={show(errors.email)} keyboardType="email-address" ltr maxLength={60} />
-            <Field icon="call-outline" label="رقم الجوال" value={phone} onChange={setPhone} placeholder="05XXXXXXXX" error={show(errors.phone)} keyboardType="phone-pad" ltr maxLength={16} />
-          </View>
-
-          <Text style={styles.group}>الأمان</Text>
-          <View style={styles.card}>
-            <View style={styles.field} accessible accessibilityLabel="كلمة المرور، قريباً عند ربط الحساب">
-              <View style={styles.fieldIcon}>
-                <Ionicons name="lock-closed-outline" size={17} color={COLORS.goldInk} />
-              </View>
-              <View style={styles.flex}>
-                <Text style={styles.fieldLabel}>كلمة المرور</Text>
-                <Text style={styles.muted}>تتوفر عند ربط حسابك بالخادم</Text>
-              </View>
-              <View style={styles.soon}>
-                <Text style={styles.soonText}>قريباً</Text>
-              </View>
-            </View>
+            <Field first icon="person-outline" label="الاسم الأول" value={firstName} onChange={setFirstName} placeholder="مثال: عبدالله" error={show(errors.firstName, firstName)} maxLength={NAME_MAX} />
+            <Field icon="people-outline" label="اسم العائلة (اللقب)" value={lastName} onChange={setLastName} placeholder="مثال: القحطاني" error={show(errors.lastName, lastName)} maxLength={NAME_MAX} />
           </View>
 
           <View style={styles.note}>
@@ -177,12 +129,12 @@ function AccountForm() {
             style={[styles.saveBtn, !dirty && !saved && styles.saveBtnOff, saved && styles.saveBtnDone]}
             accessibilityLabel="حفظ التغييرات"
           >
-            <Ionicons name={saved ? "checkmark-circle" : "save-outline"} size={18} color={COLORS.surface} />
+            <Ionicons name={saved ? "checkmark-circle" : "save-outline"} size={18} color={COLORS.onBrand} />
             <Text style={styles.saveText}>{saved ? "تم الحفظ" : "حفظ التغييرات"}</Text>
           </PressableScale>
           {saved ? (
-            <PressableScale haptic={false} onPress={() => router.back()} style={styles.backLink} accessibilityLabel="رجوع إلى حسابي">
-              <Text style={styles.backLinkText}>رجوع إلى حسابي</Text>
+            <PressableScale haptic={false} onPress={() => router.back()} style={styles.backLink} accessibilityLabel="رجوع إلى رحلتي">
+              <Text style={styles.backLinkText}>رجوع إلى رحلتي</Text>
             </PressableScale>
           ) : null}
         </View>
@@ -198,7 +150,7 @@ const styles = StyleSheet.create({
 
   avatarWrap: { alignItems: "center", marginTop: 6, marginBottom: 4 },
   avatarRing: { padding: 4, borderRadius: 60, borderWidth: 1.5, borderColor: COLORS.goldLight },
-  avatar: { width: 88, height: 88, borderRadius: 44, backgroundColor: COLORS.brand, alignItems: "center", justifyContent: "center" },
+  avatar: { width: 88, height: 88, borderRadius: 44, backgroundColor: COLORS.brandFill, alignItems: "center", justifyContent: "center" },
   avatarText: { fontSize: 32, color: COLORS.goldGlow, fontFamily: FONTS.quranBold, fontWeight: "700" },
   preview: { marginTop: 10, fontSize: 18, color: COLORS.textPrimary, fontFamily: FONTS.bold, fontWeight: "800" },
 
@@ -211,9 +163,7 @@ const styles = StyleSheet.create({
   fieldLabel: { fontSize: 12, color: COLORS.textMuted, fontFamily: FONTS.semiBold, fontWeight: "600", textAlign: "right" },
   fieldLabelErr: { color: COLORS.danger },
   input: { marginTop: 2, paddingVertical: 4, fontSize: 16, color: COLORS.textPrimary, fontFamily: FONTS.semiBold },
-  inputLtr: { writingDirection: "ltr" },
   error: { marginTop: 2, fontSize: 11.5, color: COLORS.danger, fontFamily: FONTS.regular, textAlign: "right" },
-  muted: { marginTop: 3, fontSize: 13, color: COLORS.textMid, fontFamily: FONTS.regular, textAlign: "right" },
   soon: { backgroundColor: COLORS.goldTint, borderWidth: 1, borderColor: COLORS.successBorder, borderRadius: RADIUS.pill, paddingHorizontal: 10, paddingVertical: 3 },
   soonText: { fontSize: 11.5, color: COLORS.goldDeep, fontFamily: FONTS.bold, fontWeight: "700" },
 
@@ -221,10 +171,10 @@ const styles = StyleSheet.create({
   noteText: { fontSize: 12.5, color: COLORS.textMuted, fontFamily: FONTS.regular, textAlign: "center" },
 
   bottom: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 8, borderTopWidth: 1, borderTopColor: COLORS.borderSoft, backgroundColor: COLORS.background },
-  saveBtn: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: COLORS.brand, borderRadius: RADIUS.md, paddingVertical: 15 },
+  saveBtn: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: COLORS.brandFill, borderRadius: RADIUS.md, paddingVertical: 15 },
   saveBtnOff: { backgroundColor: COLORS.textMuted, opacity: 0.6 },
-  saveBtnDone: { backgroundColor: COLORS.success },
-  saveText: { fontSize: 16, color: COLORS.surface, fontFamily: FONTS.bold, fontWeight: "700" },
+  saveBtnDone: { backgroundColor: COLORS.successFill },
+  saveText: { fontSize: 16, color: COLORS.onBrand, fontFamily: FONTS.bold, fontWeight: "700" },
   backLink: { alignSelf: "center", marginTop: 8, padding: 6 },
   backLinkText: { fontSize: 13.5, color: COLORS.goldDeep, fontFamily: FONTS.semiBold, textDecorationLine: "underline" },
 });

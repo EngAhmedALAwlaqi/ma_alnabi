@@ -193,7 +193,7 @@ export const DailyTasbihModal: React.FC<DailyTasbihModalProps> = ({
                 «غُفِرَتْ خَطَايَاهُ وَإِنْ كَانَتْ مِثْلَ زَبَدِ الْبَحْرِ»
               </Text>
               <OpacityPressable accessibilityRole="button" style={styles.restartBtn} onPress={handleReset}>
-                <Ionicons name="refresh" size={16} color={COLORS.surface} />
+                <Ionicons name="refresh" size={16} color={COLORS.onBrand} />
                 <Text style={styles.restartBtnText}>بدء ورد جديد</Text>
               </OpacityPressable>
             </View>
@@ -231,7 +231,7 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
     position: "relative",
     overflow: "hidden",
-    shadowColor: COLORS.brandDeep,
+    shadowColor: COLORS.shadowStrong,
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.18,
     shadowRadius: 18,
@@ -254,7 +254,7 @@ const styles = StyleSheet.create({
   badge: {
     flexDirection: "row-reverse",
     alignItems: "center",
-    backgroundColor: COLORS.textOnDark,
+    backgroundColor: COLORS.cream,
     borderWidth: 1,
     borderColor: COLORS.border,
     paddingHorizontal: 10,
@@ -301,11 +301,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   stagePillActive: {
-    backgroundColor: COLORS.brand,
-    borderColor: COLORS.brand,
+    backgroundColor: COLORS.brandFill,
+    borderColor: COLORS.brandFill,
   },
   stagePillDone: {
-    backgroundColor: COLORS.textOnDark,
+    backgroundColor: COLORS.cream,
     borderColor: COLORS.gold,
   },
   stagePillText: {
@@ -315,7 +315,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   stagePillTextActive: {
-    color: COLORS.surface,
+    color: COLORS.onBrand,
     fontFamily: FONTS.bold,
   },
   stagePillTextDone: {
@@ -355,12 +355,12 @@ const styles = StyleSheet.create({
 
   /* زر التسبيح */
   tapButton: {
-    backgroundColor: COLORS.brand,
+    backgroundColor: COLORS.brandFill,
     borderRadius: 20,
     paddingVertical: 14,
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: COLORS.brand,
+    shadowColor: COLORS.shadow,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.2,
     shadowRadius: 8,
@@ -374,7 +374,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   counterNumber: {
-    color: COLORS.surface,
+    color: COLORS.onBrand,
     fontSize: 34,
     fontFamily: FONTS.extraBold,
   },
@@ -415,14 +415,14 @@ const styles = StyleSheet.create({
     flexDirection: "row-reverse",
     alignItems: "center",
     gap: 6,
-    backgroundColor: COLORS.success,
+    backgroundColor: COLORS.successFill,
     paddingHorizontal: 16,
     paddingVertical: 9,
     borderRadius: 14,
     marginTop: 6,
   },
   restartBtnText: {
-    color: COLORS.surface,
+    color: COLORS.onBrand,
     fontSize: 13,
     fontFamily: FONTS.bold,
   },

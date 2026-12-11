@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { ReadableCard } from "./ReadableCard";
 import { FONTS } from "../constants/fonts";
 import { COLORS } from "../constants/theme";
+import { ReadingText } from "../utils/readingScale";
 
 interface DailyVerseCardProps {
   surahAndAyah?: string;
@@ -37,10 +38,11 @@ export const DailyVerseCard: React.FC<DailyVerseCardProps> = ({
       <Text style={styles.ornStar}>۞</Text>
       <View style={styles.ornLine} />
     </View>
-    <Text style={styles.verse}>{verseText}</Text>
+    <ReadingText style={styles.verse}>{verseText}</ReadingText>
     <View style={styles.tafsir}>
       <Text style={styles.tafsirTitle}>التفسير الميسر</Text>
-      <Text style={styles.tafsirText}>{tafsirText}</Text>
+      <ReadingText style={styles.tafsirText}>{tafsirText}</ReadingText>
+      <Text style={styles.sourceText}>المصدر: التفسير الميسر، مجمع الملك فهد لطباعة المصحف الشريف</Text>
     </View>
   </ReadableCard>
 );
@@ -52,7 +54,8 @@ const styles = StyleSheet.create({
   ornLine: { flex: 1, height: 1, backgroundColor: COLORS.sageBorder },
   ornStar: { fontSize: 16, color: COLORS.sageInk, opacity: 0.6 },
   verse: { marginTop: 10, fontSize: 22, lineHeight: 42, color: COLORS.textPrimary, fontFamily: FONTS.quranBold, textAlign: "center" },
-  tafsir: { marginTop: 14, backgroundColor: "rgba(255,255,255,0.65)", borderRadius: 16, padding: 14 },
+  tafsir: { marginTop: 14, backgroundColor: COLORS.glass, borderRadius: 16, padding: 14 },
   tafsirTitle: { fontSize: 12.5, color: COLORS.sageInk, fontFamily: FONTS.bold, fontWeight: "700", textAlign: "right" },
   tafsirText: { marginTop: 4, fontSize: 14, lineHeight: 24, color: COLORS.textMid, fontFamily: FONTS.regular, textAlign: "right" },
+  sourceText: { marginTop: 8, fontSize: 11.5, color: COLORS.textMuted, fontFamily: FONTS.regular, textAlign: "right" },
 });

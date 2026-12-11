@@ -4,6 +4,7 @@
  * مصدر المزامنة نفسه.
  */
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { AppState } from "react-native";
 import React, {
   createContext,
   useCallback,
@@ -41,7 +42,7 @@ export interface UserState {
   version: 1;
   onboarded: boolean;
   name: string;
-  /** معلومات الحساب (محفوظة على الجهاز). name = الاسم الأول للعرض */
+  /** معلوماتي: الاسم فقط (email وphone ملغيان، يبقيان فارغين). name = الاسم الأول للعرض */
   profile: { firstName: string; lastName: string; email: string; phone: string };
   createdAt: string;
   points: number;
@@ -144,15 +145,13 @@ const withIntros = (nodes: string[]) => {
 const freshSeerah = (): UserState["seerah"] => ({ v: 2, nodes: [], perfect: [], hearts: SEERAH_HEARTS, heartsDate: todayKey() });
 
 /**
- * الحديث التالي في رحلة الختم: أول حديث غير مقروء بعد آخر حديث قرأه،
- * وإن لم يوجد فأول غير مقروء من البداية، وإن ختم الكتاب يبدأ من جديد.
- * أرقام الأحاديث متصلة ١..١٨٩٦ فلا نحتاج تحميل نص الكتاب.
+ * الحديث التالي في رحلة الختم: أول حديث غير مقروء بترتيب الكتاب (الأصغر رقماً)،
+ * فالحديث اللي فات ولم يُقرأ له الأولوية حتى لو قرأ أحاديث بعده من كتاب آخر.
+ * وإن ختم الكتاب يبدأ من جديد. أرقام الأحاديث متصلة ١..١٨٩٦ فلا نحتاج تحميل نص الكتاب.
  */
 export function nextRiyadhHadith(riyadh: UserState["riyadh"]): number {
   const readSet = new Set<number>();
   for (const list of Object.values(riyadh.read)) for (const n of list) readSet.add(n);
-  const start = riyadh.lastRead ?? (readSet.size ? Math.max(...readSet) : 0);
-  for (let n = start + 1; n <= RIYADH_LAST; n++) if (!readSet.has(n)) return n;
   for (let n = 1; n <= RIYADH_LAST; n++) if (!readSet.has(n)) return n;
   return 1;
 }
@@ -238,7 +237,8 @@ const normalize = (raw: Partial<UserState> | null): UserState => {
         ? { ...base.seerah, ...raw.seerah, nodes: withIntros(raw.seerah.nodes ?? []) }
         : { ...base.seerah, hearts: raw.seerah?.hearts ?? base.seerah.hearts, heartsDate: raw.seerah?.heartsDate ?? base.seerah.heartsDate },
     // الحسابات القديمة: الاسم الأول = الاسم المحفوظ
-    profile: { ...base.profile, firstName: raw.name ?? "", ...raw.profile },
+    // البريد والجوال أُلغيا (لا حسابات)، فنمسح أي قيمة قديمة منهما
+    profile: { ...base.profile, firstName: raw.name ?? "", ...raw.profile, email: "", phone: "" },
     settings: { ...base.settings, ...raw.settings },
     savedHadiths: raw.savedHadiths ?? [],
     log: raw.log ?? {},
@@ -256,7 +256,7 @@ const rollDay = (s: UserState): UserState => {
   if (s.daily.date !== today) next = { ...next, daily: freshDaily(s.riyadh) };
   // القلوب تتعبّى مرة في اليوم فقط
   if (s.seerah.heartsDate !== today) next = { ...next, seerah: { ...next.seerah, hearts: SEERAH_HEARTS, heartsDate: today } };
-  else if (!s.daily.hadithN) next = { ...next, daily: { ...next.daily, hadithN: nextRiyadhHadith(s.riyadh) } };
+  if (!next.daily.hadithN) next = { ...next, daily: { ...next.daily, hadithN: nextRiyadhHadith(s.riyadh) } };
   const last = s.streak.lastActiveDate;
   if (last && last !== today && last !== yesterdayKey() && s.streak.count !== 0) {
     next = { ...next, streak: { ...next.streak, count: 0 } };
@@ -290,23 +290,41 @@ const withLog = (s: UserState): UserState => {
   return { ...s, log };
 };
 
-/* ---------- المستويات (مبدئي — سنصمم سلّم الرتب لاحقاً) ---------- */
-export const RANKS = [
-  { min: 0, title: "طالب علم" },
-  { min: 200, title: "مُحبّ للسنة" },
-  { min: 500, title: "متّبع للهدي" },
-  { min: 1000, title: "محب للسيرة" },
-  { min: 2000, title: "فارس السيرة" },
+/* ---------- الرتب والمستويات ----------
+ * الرتبة تتبع مجموع النقاط (سلّم من ٩ درجات)، والمستوى كل ٢٠٠ نقطة.
+ * المستخدم النشيط يجمع تقريباً ٥٠ إلى ١٠٠ نقطة يومياً، فالرتبة الأخيرة تحتاج شهوراً من الاستمرار.
+ */
+export interface Rank {
+  min: number;
+  title: string;
+  icon: string;
+  desc: string;
+}
+export const RANKS: Rank[] = [
+  { min: 0, title: "السائر في الطريق", icon: "leaf-outline", desc: "أول خطوة في رحلتك مع هدي النبي ﷺ." },
+  { min: 150, title: "طالب علم", icon: "book-outline", desc: "صرت تقرأ من سنته وسيرته ﷺ كل يوم." },
+  { min: 400, title: "مُحبّ للسنة", icon: "heart-outline", desc: "تعرّفت على سننه، وبدأت تحرص عليها." },
+  { min: 800, title: "متّبع للهدي", icon: "footsteps-outline", desc: "السنن صارت جزءاً من يومك." },
+  { min: 1500, title: "قارئ السيرة", icon: "library-outline", desc: "قطعت شوطاً في سيرته ﷺ وأحاديثه." },
+  { min: 2500, title: "رفيق الدرب", icon: "compass-outline", desc: "استمرارك هو سرّ تقدّمك." },
+  { min: 4000, title: "مستمسك بالسنة", icon: "shield-checkmark-outline", desc: "ثبات يومي على الورد والذكر." },
+  { min: 6000, title: "فارس السيرة", icon: "ribbon-outline", desc: "أتقنت الدرب وعرفت تفاصيله." },
+  { min: 9000, title: "سفير السنة", icon: "star-outline", desc: "أعلى رتبة في التطبيق، فشارك الخير مع غيرك." },
 ];
 const POINTS_PER_LEVEL = 200;
 
 export const getLevelInfo = (points: number) => {
   const level = Math.floor(points / POINTS_PER_LEVEL) + 1;
   const into = points % POINTS_PER_LEVEL;
-  const rank = [...RANKS].reverse().find((r) => points >= r.min) ?? RANKS[0];
+  let rankIndex = 0;
+  RANKS.forEach((r, i) => {
+    if (points >= r.min) rankIndex = i;
+  });
+  const rank = RANKS[rankIndex];
   return {
     level,
     rank: rank.title,
+    rankIndex,
     progress: into / POINTS_PER_LEVEL,
     remaining: POINTS_PER_LEVEL - into,
   };
@@ -354,36 +372,66 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  /** لو تعذّرت قراءة الحفظ من الجهاز نوقف الحفظ في هذه الجلسة، حتى لا نكتب حساباً فاضياً فوق بيانات المستخدم */
+  const saveBlocked = useRef(false);
+
   // تحميل البيانات من الجهاز
   useEffect(() => {
     let alive = true;
-    AsyncStorage.getItem(STORAGE_KEY)
-      .then((json) => {
-        if (!alive) return;
-        setState(normalize(json ? JSON.parse(json) : null));
-      })
-      .catch(() => alive && setState(createInitialState()))
+    const read = () => AsyncStorage.getItem(STORAGE_KEY);
+    read()
+      .catch(() => read()) // محاولة ثانية قبل الاستسلام
+      .then(
+        (json) => {
+          if (!alive) return;
+          let next: UserState;
+          try {
+            next = normalize(json ? JSON.parse(json) : null);
+          } catch {
+            // بيانات تالفة: نحتفظ بنسخة منها قبل البدء من جديد، فلا تضيع نهائياً
+            if (json) AsyncStorage.setItem(`${STORAGE_KEY}:backup:${Date.now()}`, json).catch(() => {});
+            next = createInitialState();
+          }
+          setState(next);
+        },
+        () => {
+          saveBlocked.current = true;
+        }
+      )
       .finally(() => alive && setHydrated(true));
     return () => {
       alive = false;
     };
   }, []);
 
+  const stateRef = useRef(state);
+  const persist = useCallback(() => {
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = null;
+    if (saveBlocked.current) return;
+    AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(stateRef.current)).catch(() => {});
+  }, []);
+
   // الحفظ التلقائي (مع تأخير بسيط لتجميع التغييرات)
   useEffect(() => {
     if (!hydrated) return;
     if (saveTimer.current) clearTimeout(saveTimer.current);
-    saveTimer.current = setTimeout(() => {
-      AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(state)).catch(() => {});
-    }, 250);
-  }, [state, hydrated]);
+    saveTimer.current = setTimeout(persist, 250);
+  }, [state, hydrated, persist]);
+
+  // عند خروج المستخدم من التطبيق نحفظ فوراً ما لم يُحفظ بعد
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (s) => {
+      if (s !== "active" && saveTimer.current) persist();
+    });
+    return () => sub.remove();
+  }, [persist]);
 
   const update = useCallback((fn: (s: UserState) => UserState) => {
     setState((prev) => withLog(fn(rollDay(prev))));
   }, []);
 
   // مخزن خارجي للاشتراك الانتقائي (useUserSelector): المكوّن يُعاد رسمه فقط إذا تغيّر الجزء الذي يقرؤه
-  const stateRef = useRef(state);
   const listeners = useRef(new Set<() => void>());
   useEffect(() => {
     stateRef.current = state;

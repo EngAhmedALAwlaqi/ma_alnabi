@@ -1,15 +1,18 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Alert, AppState, Pressable, ScrollView, Share, StyleSheet, Switch, Text, View } from "react-native";
+import { Alert, AppState, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import { router } from "expo-router";
 import { FadeInView, ScreenHeader, SectionTitle } from "../components/ui";
 import { useUser } from "../store/UserStore";
 import { COLORS, RADIUS, SHADOW } from "../constants/theme";
 import { FONTS } from "../constants/fonts";
 import { toArabicNumerals } from "../utils/arabicNumerals";
+import { getAppearancePref, setAppearancePref, type AppearancePref } from "../utils/appearance";
+import { scaleText, READING_SCALES } from "../utils/readingScale";
+import { confirmDeleteAllData } from "../utils/deleteData";
+import { APP_NAME, APP_VERSION } from "../constants/app";
 import {
   PermissionStatus,
   formatHour,
@@ -45,7 +48,7 @@ const ToggleRow: React.FC<{
 );
 
 /* اختيار من خيارات */
-function ChoiceRow<T extends number>({
+function ChoiceRow<T extends number | string>({
   label,
   options,
   value,
@@ -58,20 +61,21 @@ function ChoiceRow<T extends number>({
 }) {
   return (
     <View style={styles.choiceWrap}>
-      <Text style={styles.choiceLabel}>{label}</Text>
+      {!!label && <Text style={styles.choiceLabel}>{label}</Text>}
       <View style={styles.choiceRow}>
         {options.map((o) => {
           const on = o.value === value;
           return (
             <Pressable accessibilityRole="button"
-              key={o.value}
+              key={String(o.value)}
+              accessibilityState={{ selected: on }}
               onPress={() => {
                 Haptics.selectionAsync().catch(() => {});
                 onChange(o.value);
               }}
               style={[styles.choice, on && styles.choiceOn]}
             >
-              <Text style={[styles.choiceText, on && { color: COLORS.textOnDark }]}>{o.label}</Text>
+              <Text style={[styles.choiceText, on && { color: COLORS.onBrand }]}>{o.label}</Text>
             </Pressable>
           );
         })}
@@ -87,6 +91,13 @@ export default function SettingsScreen() {
   const { state, updateSettings, updateRiyadh, resetAll } = useUser();
   const { settings, riyadh } = state;
   const [permission, setPermission] = useState<PermissionStatus>("undetermined");
+  const [appearance, setAppearance] = useState<AppearancePref>(getAppearancePref);
+
+  const changeAppearance = (v: AppearancePref) => {
+    setAppearance(v);
+    const immediate = setAppearancePref(v);
+    if (!immediate) Alert.alert("تم حفظ المظهر", "سيُطبّق المظهر الجديد عند فتح التطبيق مرة أخرى.");
+  };
 
   const refreshPermission = useCallback(() => {
     getPermission().then(setPermission).catch(() => {});
@@ -142,22 +153,9 @@ export default function SettingsScreen() {
     (settings.readingReminder ? 2 : 0) +
     (riyadh.reminderEnabled ? 1 : 0);
 
-  const confirmReset = () =>
-    Alert.alert("تصفير التقدم", "سيتم حذف كل نقاطك وتقدمك المحفوظ على هذا الجهاز. هل أنت متأكد؟", [
-      { text: "إلغاء", style: "cancel" },
-      {
-        text: "تصفير",
-        style: "destructive",
-        onPress: () => {
-          resetAll();
-          router.replace("/welcome");
-        },
-      },
-    ]);
-
   return (
     <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
-      <StatusBar style="dark" />
+      <StatusBar style="auto" />
       <ScrollView contentContainerStyle={{ paddingBottom: 40 }} showsVerticalScrollIndicator={false}>
         <ScreenHeader title="الإعدادات" subtitle="التذكيرات وتفضيلاتك" />
 
@@ -192,6 +190,51 @@ export default function SettingsScreen() {
             <Text style={styles.okText}>التذكيرات مفعّلة، {toArabicNumerals(count)} تذكيراً يومياً</Text>
           </View>
         )}
+
+        {/* المظهر والقراءة */}
+        <SectionTitle title="المظهر والقراءة" />
+        <View style={styles.card}>
+          <View style={styles.row}>
+            <View style={styles.rowIcon}>
+              <Ionicons name="contrast-outline" size={19} color={COLORS.goldInk} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.rowTitle}>المظهر</Text>
+              <Text style={styles.rowSub}>الوضع الداكن مريح للقراءة في الليل</Text>
+            </View>
+          </View>
+          <ChoiceRow
+            label=""
+            value={appearance}
+            onChange={changeAppearance}
+            options={[
+              { value: "system" as const, label: "حسب الجوال" },
+              { value: "light" as const, label: "فاتح" },
+              { value: "dark" as const, label: "داكن" },
+            ]}
+          />
+          <View style={[styles.row, styles.rowBorder]}>
+            <View style={styles.rowIcon}>
+              <Ionicons name="text-outline" size={19} color={COLORS.goldInk} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.rowTitle}>حجم خط القراءة</Text>
+              <Text style={styles.rowSub}>للأحاديث والآيات والأذكار</Text>
+            </View>
+          </View>
+          <ChoiceRow
+            label=""
+            value={settings.fontScale || 1}
+            onChange={(v) => updateSettings({ fontScale: v })}
+            options={READING_SCALES.map((o) => ({ value: o.value as number, label: o.label }))}
+          />
+          <View style={styles.sample}>
+            <Text style={scaleText(styles.sampleText, settings.fontScale || 1)}>
+              «إِنَّمَا الأَعْمَالُ بِالنِّيَّاتِ، وَإِنَّمَا لِكُلِّ امْرِئٍ مَا نَوَى»
+            </Text>
+            <Text style={styles.sampleRef}>صحيح البخاري (١)</Text>
+          </View>
+        </View>
 
         {/* الصلاة على النبي ﷺ */}
         <SectionTitle title="الصلاة على النبي ﷺ" />
@@ -334,28 +377,22 @@ export default function SettingsScreen() {
           <Text style={styles.testText}>أرسل تذكيراً تجريبياً</Text>
         </Pressable>
 
-        {/* عام */}
-        <SectionTitle title="عام" />
+        {/* بياناتك */}
+        <SectionTitle title="بياناتك" />
         <View style={styles.card}>
-          <Pressable accessibilityRole="button"
-            style={styles.row}
-            onPress={() => Share.share({ message: "حمّل تطبيق «مع النبي ﷺ» رفيقك اليومي في هدي الحبيب ﷺ" }).catch(() => {})}
-          >
-            <View style={styles.rowIcon}>
-              <Ionicons name="share-social-outline" size={19} color={COLORS.goldInk} />
-            </View>
-            <Text style={[styles.rowTitle, { flex: 1 }]}>شارك التطبيق ونل الأجر</Text>
-            <Ionicons name="chevron-back" size={18} color={COLORS.textMuted} />
-          </Pressable>
-          <Pressable accessibilityRole="button" style={[styles.row, styles.rowBorder]} onPress={confirmReset}>
+          <Pressable accessibilityRole="button" style={styles.row} onPress={() => confirmDeleteAllData(resetAll)}>
             <View style={[styles.rowIcon, { backgroundColor: COLORS.dangerTint }]}>
-              <Ionicons name="refresh-outline" size={19} color={COLORS.danger} />
+              <Ionicons name="trash-outline" size={19} color={COLORS.danger} />
             </View>
-            <Text style={[styles.rowTitle, { flex: 1, color: COLORS.danger }]}>تصفير التقدم</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.rowTitle, { color: COLORS.danger }]}>حذف بياناتي</Text>
+              <Text style={styles.rowSub}>يمسح اسمك وتقدمك ومحفوظاتك وإعداداتك من هذا الجهاز</Text>
+            </View>
           </Pressable>
         </View>
 
-        <Text style={styles.version}>تطبيق مع النبي ﷺ، الإصدار ١٫٠{"\n"}بياناتك محفوظة على جهازك فقط</Text>
+
+        <Text style={styles.version}>تطبيق {APP_NAME}، الإصدار {APP_VERSION}{"\n"}بياناتك محفوظة على جهازك فقط</Text>
       </ScrollView>
     </SafeAreaView>
   );
@@ -369,7 +406,7 @@ const styles = StyleSheet.create({
     flexDirection: "row-reverse",
     alignItems: "center",
     gap: 12,
-    backgroundColor: COLORS.brand,
+    backgroundColor: COLORS.brandFill,
     borderRadius: RADIUS.lg,
     padding: 14,
     ...SHADOW.strong,
@@ -377,7 +414,7 @@ const styles = StyleSheet.create({
   bannerTitle: { fontSize: 14.5, color: COLORS.textOnDark, fontFamily: FONTS.bold, fontWeight: "800", textAlign: "right" },
   bannerSub: { marginTop: 3, fontSize: 12, lineHeight: 19, color: COLORS.textOnDarkMuted, fontFamily: FONTS.regular, textAlign: "right" },
   bannerBtn: { backgroundColor: COLORS.goldLight, borderRadius: RADIUS.pill, paddingHorizontal: 14, paddingVertical: 8 },
-  bannerBtnText: { fontSize: 13, color: COLORS.brandDeep, fontFamily: FONTS.bold, fontWeight: "800" },
+  bannerBtnText: { fontSize: 13, color: COLORS.onGold, fontFamily: FONTS.bold, fontWeight: "800" },
   okRow: { marginHorizontal: 18, flexDirection: "row-reverse", alignItems: "center", gap: 6 },
   okText: { fontSize: 13, color: COLORS.success, fontFamily: FONTS.semiBold },
   card: {
@@ -395,6 +432,16 @@ const styles = StyleSheet.create({
   rowTitle: { fontSize: 15, color: COLORS.textPrimary, fontFamily: FONTS.bold, fontWeight: "700", textAlign: "right" },
   rowSub: { marginTop: 2, fontSize: 12, color: COLORS.textMuted, fontFamily: FONTS.regular, textAlign: "right" },
   choiceWrap: { paddingBottom: 14 },
+  sample: {
+    marginBottom: 14,
+    padding: 14,
+    borderRadius: RADIUS.md,
+    backgroundColor: COLORS.goldTint,
+    borderRightWidth: 3,
+    borderRightColor: COLORS.gold,
+  },
+  sampleText: { fontSize: 17, lineHeight: 32, color: COLORS.textPrimary, fontFamily: FONTS.quranRegular, textAlign: "right" },
+  sampleRef: { marginTop: 4, fontSize: 11.5, color: COLORS.goldDeep, fontFamily: FONTS.semiBold, textAlign: "right" },
   choiceLabel: { fontSize: 12.5, color: COLORS.textMid, fontFamily: FONTS.semiBold, textAlign: "right", marginBottom: 8 },
   choiceRow: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 8 },
   choice: {
@@ -407,7 +454,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  choiceOn: { backgroundColor: COLORS.brand, borderColor: COLORS.brand },
+  choiceOn: { backgroundColor: COLORS.brandFill, borderColor: COLORS.brandFill },
   choiceText: { fontSize: 13, color: COLORS.brandMid, fontFamily: FONTS.semiBold, fontWeight: "600" },
   testBtn: {
     marginHorizontal: 16,

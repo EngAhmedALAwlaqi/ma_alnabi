@@ -10,6 +10,7 @@ import { COLORS } from "../constants/theme";
 interface NameOfAllahCardProps {
   name?: string;
   meaning?: string;
+  source?: string;
   isRead?: boolean;
   onMarkRead?: () => void;
 }
@@ -17,7 +18,8 @@ interface NameOfAllahCardProps {
 /** من أسماء الله الحسنى: أزرق ليلي هادئ، الاسم كبير في المنتصف بلا إطار، ورابط لاستعراض الأسماء */
 export const NameOfAllahCard: React.FC<NameOfAllahCardProps> = ({
   name = "الْغَفُورُ",
-  meaning = "الذي يستر ذنوب عباده ويتجاوز عنها مهما عظمت، لمن تاب وأناب إليه.",
+  meaning = "الغفور لمن تاب.",
+  source = "التفسير الميسر، البروج ١٤",
   isRead = false,
   onMarkRead,
 }) => (
@@ -26,7 +28,7 @@ export const NameOfAllahCard: React.FC<NameOfAllahCardProps> = ({
     label="من أسماء الله الحسنى"
     read={isRead}
     onRead={onMarkRead}
-    accessibilityText={`${name}: ${meaning}`}
+    accessibilityText={`${name}: ${meaning} ${source}`}
     headerAccessory={
       <Pressable
         accessibilityRole="button"
@@ -45,6 +47,7 @@ export const NameOfAllahCard: React.FC<NameOfAllahCardProps> = ({
   >
     <Text style={styles.name}>{name}</Text>
     <Text style={styles.meaning}>{meaning}</Text>
+    <Text style={styles.source}>{source}</Text>
   </ReadableCard>
 );
 
@@ -62,4 +65,5 @@ const styles = StyleSheet.create({
   // سطر أعلى من حجم الخط حتى لا ينقص التشكيل فوق الحروف
   name: { marginTop: 14, paddingTop: 10, paddingBottom: 4, fontSize: 40, lineHeight: 86, color: COLORS.nightInk, fontFamily: FONTS.quranBold, fontWeight: "700", textAlign: "center" },
   meaning: { marginTop: 10, fontSize: 15, lineHeight: 26, color: COLORS.textMid, fontFamily: FONTS.regular, textAlign: "center" },
+  source: { marginTop: 8, fontSize: 12, color: COLORS.textMuted, fontFamily: FONTS.regular, textAlign: "center" },
 });

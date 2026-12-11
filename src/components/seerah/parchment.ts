@@ -1,8 +1,9 @@
 /** ألوان الورق القديم لدرب السيرة (مشتقة من هوية التطبيق البنية والذهبية)، ومنطق المراحل والشارات */
 import { SEERAH_STATIONS, SeerahStation } from "../../data/seerahPath";
 import type { Ionicons } from "@expo/vector-icons";
+import { themed } from "../../constants/theme";
 
-export const PARCHMENT = {
+const PARCHMENT_LIGHT = {
   paper: "#f2e6cb",
   paperLight: "#f8efdb",
   paperDark: "#e6d4ae",
@@ -14,7 +15,78 @@ export const PARCHMENT = {
   stain: "#c9a86a",
   locked: "#d9c7a2",
   lockedInk: "#a08860",
-} as const;
+  cloud: "#fbf6ea",
+  cloudSoft: "#efe4cc",
+  cloudLight: "#fffdf6",
+  paperGlow: "#f3ead6",
+  heart: "#c25953",
+  gold: "#b58525",
+  goldDeep: "#85601b",
+  goldText: "#85601b",
+  goldBright: "#d7ad41",
+  goldEdge: "#d8bb7a",
+  brand: "#351e08",
+  calm: "#7a6a55",
+  shadow: "#3b2004",
+  card: "#fffaf0",
+  pickedTint: "#fbf3df",
+  goodTint: "#f6ead0",
+  bad: "#c62828",
+  badInk: "#a33a2a",
+  badTint: "#fbeaea",
+  badTintSoft: "#fbefe9",
+  badBorder: "#e3b9b4",
+  badBorderSoft: "#f3cfcf",
+  filledInk: "#8a5a12",
+  onGoldSoft: "#fdf3dc",
+  glow: "#f3d48a",
+  onGlow: "#351e08",
+  backdrop: "rgba(39,20,3,0.35)",
+};
+
+/** درب السيرة في الليل: ورق داكن على ضوء خافت، بلا بنّي */
+const PARCHMENT_DARK: typeof PARCHMENT_LIGHT = {
+  paper: "#1c1a17",
+  paperLight: "#24221e",
+  paperDark: "#2b2824",
+  edge: "#463f35",
+  ink: "#ece5d8",
+  inkSoft: "#c9bfae",
+  inkMuted: "#9f9583",
+  route: "#7d725f",
+  stain: "#5a503e",
+  locked: "#33302a",
+  lockedInk: "#7a705e",
+  cloud: "#22201d",
+  cloudSoft: "#2c2925",
+  cloudLight: "#2a2825",
+  paperGlow: "#1e1c19",
+  heart: "#dc8c86",
+  gold: "#c9a75e",
+  goldDeep: "#9c8048",
+  goldText: "#d8bf85",
+  goldBright: "#d6b873",
+  goldEdge: "#6b5d40",
+  brand: "#4a453d",
+  calm: "#5e574c",
+  shadow: "#000000",
+  card: "#24221e",
+  pickedTint: "#2e2a22",
+  goodTint: "#2e2a22",
+  bad: "#e57373",
+  badInk: "#e88a7f",
+  badTint: "#2a1c1b",
+  badTintSoft: "#2a1f1e",
+  badBorder: "#4a2c2a",
+  badBorderSoft: "#4a2c2a",
+  filledInk: "#d8bf85",
+  onGoldSoft: "#fbf3e2",
+  glow: "#e6cf98",
+  onGlow: "#1a1814",
+  backdrop: "rgba(0,0,0,0.55)",
+};
+
+export const PARCHMENT = themed(PARCHMENT_LIGHT, PARCHMENT_DARK);
 
 type IconName = keyof typeof Ionicons.glyphMap;
 

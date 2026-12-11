@@ -407,7 +407,7 @@ export const StationQuiz: React.FC<{ node: QuizNode; onExit: () => void }> = ({ 
                 >
                   <Text style={[styles.optionText, showGood && !calm && styles.optionTextOn]}>{opt}</Text>
                   {showGood ? <Ionicons name="checkmark-circle" size={20} color={calm ? P.inkSoft : "#fff"} /> : null}
-                  {showBad && !calm ? <Ionicons name="close-circle" size={20} color="#c62828" /> : null}
+                  {showBad && !calm ? <Ionicons name="close-circle" size={20} color={P.bad} /> : null}
                 </PressableScale>
               );
             })
@@ -554,7 +554,7 @@ export const StationQuiz: React.FC<{ node: QuizNode; onExit: () => void }> = ({ 
 /* ---------- انتهت القلوب ---------- */
 const NoHearts: React.FC<{ onExit: () => void }> = ({ onExit }) => (
   <View style={styles.center}>
-    <Ionicons name="heart-dislike" size={54} color="#c25953" />
+    <Ionicons name="heart-dislike" size={54} color={P.heart} />
     <Text style={styles.resultTitle}>انتهت قلوبك لليوم</Text>
     <Text style={styles.centerText}>تتعبّى القلوب غداً إن شاء الله، وترجع للمحطة من أولها. إلى ذلك الحين تقدر تراجع المحطات اللي أتممتها.</Text>
     <PressableScale onPress={onExit} style={styles.primaryBtn} accessibilityLabel="العودة إلى الخريطة">
@@ -610,26 +610,26 @@ const styles = StyleSheet.create({
   topTitle: { fontFamily: FONTS.quranBold, fontSize: 17, color: P.ink, textAlign: "right", fontWeight: "700" },
   dots: { flexDirection: "row-reverse", gap: 5, marginTop: 6 },
   dot: { flex: 1, height: 5, borderRadius: 3, backgroundColor: P.paperDark },
-  dotDone: { backgroundColor: "#b58525" },
-  dotNow: { backgroundColor: "#351e08" },
+  dotDone: { backgroundColor: P.gold },
+  dotNow: { backgroundColor: P.brand },
   calmTag: { fontFamily: FONTS.semiBold, fontSize: 12, color: P.inkSoft, backgroundColor: P.paperLight, borderWidth: 1, borderColor: P.edge, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, overflow: "hidden" },
   timerTrack: { height: 4, marginHorizontal: 16, borderRadius: 2, backgroundColor: P.paperDark, overflow: "hidden" },
-  timerFill: { height: 4, backgroundColor: "#b58525", transformOrigin: "right" },
+  timerFill: { height: 4, backgroundColor: P.gold, transformOrigin: "right" },
 
   body: { padding: 16, paddingBottom: 40 },
   qMeta: { flexDirection: "row-reverse", alignItems: "center", gap: 8, marginBottom: 8 },
   qCount: { fontFamily: FONTS.regular, fontSize: 12, color: P.inkMuted, textAlign: "right" },
   metaPill: { fontFamily: FONTS.semiBold, fontSize: 11, color: P.inkSoft, backgroundColor: P.paperLight, borderWidth: 1, borderColor: P.edge, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, overflow: "hidden" },
   tfRow: { flexDirection: "row-reverse", gap: 12 },
-  tfBtn: { flex: 1, alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: "#fffaf0", borderWidth: 1.5, borderColor: P.edge, borderRadius: 16, paddingVertical: 20 },
+  tfBtn: { flex: 1, alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: P.card, borderWidth: 1.5, borderColor: P.edge, borderRadius: 16, paddingVertical: 20 },
   tfText: { fontFamily: FONTS.quranBold, fontSize: 20, color: P.ink, fontWeight: "700" },
-  orderPicked: { borderColor: "#b58525", backgroundColor: "#fbf3df" },
+  orderPicked: { borderColor: P.gold, backgroundColor: P.pickedTint },
   orderNum: { width: 28, height: 28, borderRadius: 14, borderWidth: 1.5, borderColor: P.edge, alignItems: "center", justifyContent: "center" },
-  orderNumOn: { backgroundColor: "#b58525", borderColor: "#b58525" },
+  orderNumOn: { backgroundColor: P.gold, borderColor: P.gold },
   orderNumText: { fontFamily: FONTS.bold, fontSize: 13, color: P.inkSoft, fontWeight: "700" },
   btnOff: { opacity: 0.45 },
   input: {
-    backgroundColor: "#fffaf0",
+    backgroundColor: P.card,
     borderWidth: 1.5,
     borderColor: P.edge,
     borderRadius: 14,
@@ -641,9 +641,9 @@ const styles = StyleSheet.create({
     textAlign: "right",
     writingDirection: "rtl",
   },
-  inputGood: { borderColor: "#85601b", backgroundColor: "#f6ead0" },
-  inputBad: { borderColor: "#e3b9b4", backgroundColor: "#fbeaea" },
-  filled: { color: "#8a5a12", textDecorationLine: "underline" },
+  inputGood: { borderColor: P.goldDeep, backgroundColor: P.goodTint },
+  inputBad: { borderColor: P.badBorder, backgroundColor: P.badTint },
+  filled: { color: P.filledInk, textDecorationLine: "underline" },
   buildBox: {
     minHeight: 64,
     borderRadius: 14,
@@ -670,7 +670,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     gap: 10,
-    backgroundColor: "#fffaf0",
+    backgroundColor: P.card,
     borderWidth: 1.5,
     borderColor: P.edge,
     borderRadius: 14,
@@ -678,8 +678,8 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     marginBottom: 10,
   },
-  optionGood: { backgroundColor: "#85601b", borderColor: "#85601b" },
-  optionBad: { backgroundColor: "#fbeaea", borderColor: "#f3cfcf" },
+  optionGood: { backgroundColor: P.goldDeep, borderColor: P.goldDeep },
+  optionBad: { backgroundColor: P.badTint, borderColor: P.badBorderSoft },
   optionCalmGood: { backgroundColor: P.paperDark, borderColor: P.inkMuted },
   optionCalmBad: { borderColor: P.edge },
   optionDim: { opacity: 0.55 },
@@ -687,27 +687,27 @@ const styles = StyleSheet.create({
   optionTextOn: { color: "#fff" },
 
   feedback: { marginTop: 6, backgroundColor: P.paperLight, borderRadius: 16, borderWidth: 1, borderColor: P.edge, padding: 16 },
-  feedbackTitle: { fontFamily: FONTS.bold, fontSize: 15, color: "#85601b", textAlign: "right", fontWeight: "700" },
-  feedbackBad: { color: "#a33a2a" },
+  feedbackTitle: { fontFamily: FONTS.bold, fontSize: 15, color: P.goldText, textAlign: "right", fontWeight: "700" },
+  feedbackBad: { color: P.badInk },
   sourceRow: { flexDirection: "row-reverse", gap: 6, marginTop: 10 },
   kind: { fontFamily: FONTS.semiBold, fontSize: 11, color: P.inkSoft, backgroundColor: P.paper, borderWidth: 1, borderColor: P.edge, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, overflow: "hidden" },
   sourceText: { fontFamily: FONTS.regular, fontSize: 13, lineHeight: 22, color: P.inkSoft, textAlign: "right", marginTop: 8 },
-  primaryBtn: { marginTop: 16, flexDirection: "row-reverse", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: "#351e08", borderRadius: 14, paddingVertical: 14 },
+  primaryBtn: { marginTop: 16, flexDirection: "row-reverse", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: P.brand, borderRadius: 14, paddingVertical: 14 },
   primaryText: { fontFamily: FONTS.bold, fontSize: 15, color: "#fff", fontWeight: "700" },
 
   resultWrap: { padding: 20, paddingBottom: 40, alignItems: "stretch" },
-  resultSeal: { alignSelf: "center", width: 78, height: 78, borderRadius: 39, backgroundColor: "#b58525", alignItems: "center", justifyContent: "center", borderWidth: 4, borderColor: P.paperLight, marginTop: 16 },
+  resultSeal: { alignSelf: "center", width: 78, height: 78, borderRadius: 39, backgroundColor: P.gold, alignItems: "center", justifyContent: "center", borderWidth: 4, borderColor: P.paperLight, marginTop: 16 },
   resultKicker: { fontFamily: FONTS.regular, fontSize: 13, color: P.inkMuted, textAlign: "center", marginTop: 12 },
   resultTitle: { fontFamily: FONTS.quranBold, fontSize: 24, color: P.ink, textAlign: "center", marginTop: 4, fontWeight: "700" },
   resultScore: { fontFamily: FONTS.semiBold, fontSize: 15, color: P.inkSoft, textAlign: "center", marginTop: 8 },
-  resultPoints: { fontFamily: FONTS.bold, fontSize: 18, color: "#85601b", textAlign: "center", marginTop: 4, fontWeight: "700" },
+  resultPoints: { fontFamily: FONTS.bold, fontSize: 18, color: P.goldText, textAlign: "center", marginTop: 4, fontWeight: "700" },
   resultNext: { fontFamily: FONTS.regular, fontSize: 13, lineHeight: 22, color: P.inkSoft, textAlign: "center", marginTop: 10 },
   cardPaper: { marginTop: 18, backgroundColor: P.paperLight, borderRadius: 18, borderWidth: 1.5, borderColor: P.edge, padding: 18 },
   cardLabel: { fontFamily: FONTS.semiBold, fontSize: 12, color: P.inkMuted, textAlign: "right", marginBottom: 6 },
   cardText: { fontFamily: FONTS.quranRegular, fontSize: 17, lineHeight: 30, color: P.ink, textAlign: "right" },
-  newBadge: { marginTop: 12, flexDirection: "row-reverse", alignItems: "center", gap: 12, backgroundColor: "#b58525", borderRadius: 16, padding: 14 },
+  newBadge: { marginTop: 12, flexDirection: "row-reverse", alignItems: "center", gap: 12, backgroundColor: P.gold, borderRadius: 16, padding: 14 },
   newBadgeTitle: { fontFamily: FONTS.bold, fontSize: 15, color: "#fff", textAlign: "right", fontWeight: "700" },
-  newBadgeDesc: { fontFamily: FONTS.regular, fontSize: 12, color: "#fdf3dc", textAlign: "right", marginTop: 2 },
+  newBadgeDesc: { fontFamily: FONTS.regular, fontSize: 12, color: P.onGoldSoft, textAlign: "right", marginTop: 2 },
 
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 28, gap: 8 },
   centerText: { fontFamily: FONTS.regular, fontSize: 14, lineHeight: 24, color: P.inkSoft, textAlign: "center" },
@@ -717,10 +717,10 @@ const styles = StyleSheet.create({
   ayah2: { fontFamily: FONTS.quranBold, fontSize: 19, lineHeight: 36, color: P.ink, textAlign: "center", marginTop: 6 },
   ref: { fontFamily: FONTS.regular, fontSize: 12, color: P.inkMuted, textAlign: "center", marginTop: 6 },
   salawat: { fontFamily: FONTS.quranRegular, fontSize: 17, lineHeight: 34, color: P.ink, textAlign: "center" },
-  closingLine: { fontFamily: FONTS.quranBold, fontSize: 18, color: "#85601b", textAlign: "center", marginTop: 26, fontWeight: "700" },
-  salawatBtn: { marginTop: 28, alignSelf: "center", flexDirection: "row-reverse", alignItems: "center", gap: 10, backgroundColor: "#351e08", borderRadius: 999, paddingHorizontal: 30, paddingVertical: 15, borderWidth: 2, borderColor: "#d7ad41" },
+  closingLine: { fontFamily: FONTS.quranBold, fontSize: 18, color: P.goldText, textAlign: "center", marginTop: 26, fontWeight: "700" },
+  salawatBtn: { marginTop: 28, alignSelf: "center", flexDirection: "row-reverse", alignItems: "center", gap: 10, backgroundColor: P.brand, borderRadius: 999, paddingHorizontal: 30, paddingVertical: 15, borderWidth: 2, borderColor: P.goldBright },
   salawatBtnText: { fontFamily: FONTS.quranBold, fontSize: 18, color: "#fff", fontWeight: "700" },
-  salawatCount: { fontFamily: FONTS.bold, fontSize: 14, color: "#351e08", backgroundColor: "#f3d48a", paddingHorizontal: 9, paddingVertical: 2, borderRadius: 999, overflow: "hidden" },
+  salawatCount: { fontFamily: FONTS.bold, fontSize: 14, color: P.onGlow, backgroundColor: P.glow, paddingHorizontal: 9, paddingVertical: 2, borderRadius: 999, overflow: "hidden" },
   linkBtn: { alignSelf: "center", marginTop: 14, padding: 8 },
   linkText: { fontFamily: FONTS.semiBold, fontSize: 14, color: P.inkSoft, textDecorationLine: "underline" },
 });

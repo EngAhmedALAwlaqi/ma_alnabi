@@ -5,25 +5,25 @@ import * as Haptics from "expo-haptics";
 import { toArabicNumerals } from "../utils/arabicNumerals";
 import { FONTS } from "../constants/fonts";
 import { COLORS } from "../constants/theme";
+import { EVENING_ADHKAR, MORNING_ADHKAR } from "../data/adhkar";
 
 interface QuickActionsRowProps {
   onPressAdhkar?: () => void;
   onPressSubha?: () => void;
-  adhkarCount?: number;
 }
 
 export const QuickActionsRow: React.FC<QuickActionsRowProps> = ({
   onPressAdhkar,
   onPressSubha,
-  adhkarCount = 8,
 }) => {
   const hour = new Date().getHours();
   const isMorning = hour >= 6 && hour < 18;
+  const adhkarCount = (isMorning ? MORNING_ADHKAR : EVENING_ADHKAR).length;
   const adhkarLabel = isMorning ? "أذكار الصباح" : "أذكار المساء";
   const adhkarIcon = isMorning ? "sunny" : "moon";
   const iconColor = isMorning ? COLORS.gold : COLORS.goldLight;
-  const iconBg = isMorning ? COLORS.textOnDark : COLORS.brandDeep;
-  const iconBorder = isMorning ? COLORS.border : COLORS.brandDeep;
+  const iconBg = isMorning ? COLORS.cream : COLORS.brandFillDeep;
+  const iconBorder = isMorning ? COLORS.border : COLORS.brandFillDeep;
 
   const handleAdhkarPress = () => {
     Haptics.selectionAsync().catch(() => {});
@@ -110,7 +110,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderWidth: 1,
     borderColor: COLORS.mapLand,
-    shadowColor: COLORS.brandMid,
+    shadowColor: COLORS.shadow,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
     shadowRadius: 5,
@@ -165,7 +165,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     borderWidth: 1,
     borderColor: COLORS.mapLand,
-    shadowColor: COLORS.brandMid,
+    shadowColor: COLORS.shadow,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
     shadowRadius: 5,

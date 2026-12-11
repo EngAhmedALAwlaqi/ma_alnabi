@@ -5,9 +5,11 @@ import Svg, { Ellipse, Path } from "react-native-svg";
 import * as Haptics from "expo-haptics";
 import { ReadableCard } from "./ReadableCard";
 import { HadithCommentary } from "./HadithCommentary";
+import { WeakHadithNotice } from "./WeakHadithNotice";
 import type { RiyadhHadith } from "../data/riyadh";
 import { FONTS } from "../constants/fonts";
 import { COLORS } from "../constants/theme";
+import { ReadingText } from "../utils/readingScale";
 
 /* نبتة صغيرة تخرج من حجر: رمز للنمو والمداومة (بلا ذوات أرواح) */
 const LEAF_DARK = "#6f8a4a";
@@ -54,6 +56,8 @@ interface HadithCardProps {
   onOpenBook?: () => void;
   /** الشرح المختصر للحديث (إن وُجد) */
   commentary?: RiyadhHadith["c"];
+  /** تنبيه المحقق على ضعف الإسناد (إن وُجد) */
+  weakNote?: string;
 }
 
 /** الحديث الطويل يُطوى بعد هذا العدد من الأحرف */
@@ -76,6 +80,7 @@ export const HadithCard: React.FC<HadithCardProps> = ({
   progress,
   onOpenBook,
   commentary,
+  weakNote,
 }) => {
   const [expanded, setExpanded] = useState(false);
   const isLong = hadithText.length > LONG_TEXT;
@@ -123,11 +128,11 @@ export const HadithCard: React.FC<HadithCardProps> = ({
           ) : null}
         </View>
       ) : null}
-      <Text style={styles.text} numberOfLines={isLong && !expanded ? 6 : undefined}>
+      <ReadingText style={styles.text} numberOfLines={isLong && !expanded ? 6 : undefined}>
         {before}
         {marked ? <Text style={styles.highlight}>{marked}</Text> : null}
         {after}
-      </Text>
+      </ReadingText>
       {isLong ? (
         <Pressable
           accessibilityRole="button"
@@ -142,7 +147,7 @@ export const HadithCard: React.FC<HadithCardProps> = ({
       ) : null}
       <View style={styles.foot}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.source}>{authenticity}</Text>
+          <Text style={[styles.source, weakNote ? styles.sourceWeak : null]}>{authenticity}</Text>
           {sourceText ? <Text style={styles.narrator}>{sourceText}</Text> : null}
           {themeLabel ? (
             <View style={styles.themePill}>
@@ -152,6 +157,7 @@ export const HadithCard: React.FC<HadithCardProps> = ({
         </View>
         <Sprout />
       </View>
+      {weakNote ? <WeakHadithNotice note={weakNote} /> : null}
       {commentary ? <HadithCommentary c={commentary} /> : null}
       {onOpenBook ? (
         <Pressable accessibilityRole="link" accessibilityLabel="تابع القراءة في رياض الصالحين" onPress={tap(onOpenBook)} style={styles.openBook} hitSlop={6}>
@@ -181,6 +187,7 @@ const styles = StyleSheet.create({
   openBookText: { fontSize: 13.5, color: COLORS.goldDeep, fontFamily: FONTS.bold, fontWeight: "700" },
   foot: { marginTop: 10, flexDirection: "row-reverse", alignItems: "flex-end", gap: 10 },
   source: { fontSize: 13, color: COLORS.success, fontFamily: FONTS.bold, fontWeight: "700", textAlign: "right" },
+  sourceWeak: { color: COLORS.textMid },
   narrator: { marginTop: 2, fontSize: 12.5, color: COLORS.textMuted, fontFamily: FONTS.regular, textAlign: "right" },
   themePill: { marginTop: 10, alignSelf: "flex-end", backgroundColor: COLORS.goldTint, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
   themeText: { fontSize: 12, color: COLORS.goldDeep, fontFamily: FONTS.semiBold, fontWeight: "600" },

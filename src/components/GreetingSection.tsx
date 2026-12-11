@@ -15,6 +15,7 @@ import { OpacityPressable } from "./ui";
 
 // بيانات السنن الأربع بالترتيب المطلوب بدقة:
 // ١. الورد اليومي  ٢. الأذكار  ٣. صلاة الضحى  ٤. صلاة الوتر
+// الضحى: رياض الصالحين (١١٤٠) رواه مسلم · الوتر: رياض الصالحين (١١٣٤) متفق عليه
 export interface DailySunnahData {
   id: number;
   title: string;
@@ -35,7 +36,7 @@ const SUNNAH_ITEMS: DailySunnahData[] = [
   {
     id: 2,
     title: "الأذكار",
-    subtitle: "حصن المسلم، أذكار الصباح والمساء كاملة",
+    subtitle: "أذكار الصباح والمساء",
     timeHint: "صباحاً ومساءً",
     iconName: "sparkles",
     route: "/adhkar",
@@ -43,14 +44,14 @@ const SUNNAH_ITEMS: DailySunnahData[] = [
   {
     id: 3,
     title: "صلاة الضحى",
-    subtitle: "صلاة الأوابين، ركعتان تجزئان عن صدقة مفاصل الجسد",
+    subtitle: "ركعتان تُجزئان عن صدقة مفاصل الجسد",
     timeHint: "من الشروق للظهر",
     iconName: "sunny",
   },
   {
     id: 4,
     title: "صلاة الوتر",
-    subtitle: "سنة مؤكدة، اجعلوا آخر صلاتكم بالليل وتراً",
+    subtitle: "«اجعلوا آخر صلاتكم بالليل وتراً» متفق عليه",
     timeHint: "بعد العشاء لقبل الفجر",
     iconName: "moon",
   },
@@ -241,7 +242,7 @@ export const GreetingSection: React.FC<GreetingSectionProps> = ({
                       activeOpacity={0.8}
                     >
                       {isDone ? (
-                        <Ionicons name="checkmark" size={14} color={COLORS.surface} />
+                        <Ionicons name="checkmark" size={14} color={COLORS.onBrand} />
                       ) : (
                         <View style={styles.checkRingInner} />
                       )}
@@ -306,7 +307,7 @@ const styles = StyleSheet.create({
     gap: 4,
     borderWidth: 1,
     borderColor: COLORS.mapLand,
-    shadowColor: COLORS.textPrimary,
+    shadowColor: COLORS.shadow,
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.04,
     shadowRadius: 3,
@@ -332,7 +333,7 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     borderWidth: 1,
     borderColor: COLORS.border,
-    shadowColor: COLORS.brand,
+    shadowColor: COLORS.shadow,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.06,
     shadowRadius: 10,
@@ -534,7 +535,7 @@ const styles = StyleSheet.create({
     flexDirection: "row-reverse",
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: COLORS.textOnDark,
+    backgroundColor: COLORS.cream,
     borderTopWidth: 1,
     borderColor: COLORS.border,
     paddingVertical: 10,

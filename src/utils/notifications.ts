@@ -5,7 +5,6 @@
 import { Linking, Platform } from "react-native";
 import * as Notifications from "expo-notifications";
 import { AndroidImportance } from "expo-notifications";
-import Constants, { ExecutionEnvironment } from "expo-constants";
 import { READ_ITEMS, READ_LABELS, nextRiyadhHadith, todayKey, type UserState } from "../store/UserStore";
 import { getRiyadhHadith } from "../data/riyadh";
 import { toArabicNumerals } from "./arabicNumerals";
@@ -28,17 +27,18 @@ function riyadhReminderBody(state: UserState): string {
 export type PermissionStatus = "granted" | "denied" | "undetermined" | "unsupported";
 
 const CHANNEL_ID = "reminders";
+/** قناة أندرويد خاصة بتذكير الصلاة على النبي ﷺ، لأن نغمة الإشعار في أندرويد تُحدَّد للقناة لا للإشعار */
+const SALAWAT_CHANNEL_ID = "salawat";
 
 /**
- * نغمة «صلِّ على محمد» المخصصة لتذكير الصلاة على النبي ﷺ.
- * لتفعيلها: ضع الملف في assets/sounds/salawat.wav (أقل من ٣٠ ثانية)،
- * وأضفه في app.json ضمن إعداد expo-notifications: "sounds": ["./assets/sounds/salawat.wav"]،
- * ثم غيّر القيمة هنا إلى "salawat.wav".
- * ملاحظة: النغمات المخصصة لا تعمل داخل Expo Go — تحتاج نسخة تطوير (Development Build).
+ * نغمة «صلِّ على محمد» المخصصة لتذكير الصلاة على النبي ﷺ — موقوفة حالياً (النغمة الافتراضية للجوال).
+ * لإرجاعها: ضع الملف في assets/sounds، وأضفه في app.json ضمن expo-notifications (sounds)،
+ * ثم اجعل CUSTOM_SOUND = !IS_EXPO_GO (النغمات المخصصة لا تعمل داخل Expo Go).
  */
-const SALAWAT_SOUND: string | null = null;
-const IS_EXPO_GO = Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
-const salawatSound = (): boolean | string => (SALAWAT_SOUND && !IS_EXPO_GO ? SALAWAT_SOUND : true);
+const SALAWAT_SOUND = "salli_ala_muhammad.wav";
+const CUSTOM_SOUND: boolean = false;
+const salawatSound = (): boolean | string => (CUSTOM_SOUND ? SALAWAT_SOUND : true);
+const salawatChannel = () => (CUSTOM_SOUND ? SALAWAT_CHANNEL_ID : CHANNEL_ID);
 const SUPPORTED = Platform.OS !== "web";
 
 if (SUPPORTED) {
@@ -106,11 +106,11 @@ const atDate = (date: Date): Notifications.NotificationTriggerInput => ({
   channelId: CHANNEL_ID,
 });
 
-const daily = (hour: number, minute = 0): Notifications.NotificationTriggerInput => ({
+const daily = (hour: number, minute = 0, channelId = CHANNEL_ID): Notifications.NotificationTriggerInput => ({
   type: Notifications.SchedulableTriggerInputTypes.DAILY,
   hour,
   minute,
-  channelId: CHANNEL_ID,
+  channelId,
 });
 
 const weekly = (weekday: number, hour: number, minute = 0): Notifications.NotificationTriggerInput => ({
@@ -121,17 +121,47 @@ const weekly = (weekday: number, hour: number, minute = 0): Notifications.Notifi
   channelId: CHANNEL_ID,
 });
 
-/** يعيد بناء كل التذكيرات من إعدادات الحساب. يرجع عدد التذكيرات المجدولة. */
-export async function syncReminders(state: UserState): Promise<number> {
-  if (!SUPPORTED) return 0;
-  if ((await getPermission()) !== "granted") return 0;
-
+/** قنوات أندرويد (التذكيرات العامة، وقناة نغمة الصلاة على النبي ﷺ) */
+async function ensureChannels() {
   if (Platform.OS === "android") {
     await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
       name: "التذكيرات",
       importance: AndroidImportance.HIGH,
     });
+    if (CUSTOM_SOUND) {
+      await Notifications.setNotificationChannelAsync(SALAWAT_CHANNEL_ID, {
+        name: "الصلاة على النبي ﷺ",
+        importance: AndroidImportance.HIGH,
+        sound: SALAWAT_SOUND,
+      });
+    }
   }
+}
+
+/**
+ * يعيد بناء كل التذكيرات من إعدادات الحساب. يرجع عدد التذكيرات المجدولة.
+ * الطلبات تمشي بالدور: لو اشتغلت عمليتان معاً (مسح ثم إضافة) تتكرر التذكيرات.
+ */
+let syncQueue: Promise<unknown> = Promise.resolve();
+export function syncReminders(state: UserState): Promise<number> {
+  const run = syncQueue.then(() => rebuildReminders(state));
+  syncQueue = run.catch(() => {});
+  return run;
+}
+
+/** يلغي كل التذكيرات بعد أي إعادة جدولة جارية، فلا ترجع تذكيرات بعد الحذف */
+export function cancelAllReminders(): Promise<void> {
+  if (!SUPPORTED) return Promise.resolve();
+  const run = syncQueue.then(() => Notifications.cancelAllScheduledNotificationsAsync());
+  syncQueue = run.catch(() => {});
+  return run;
+}
+
+async function rebuildReminders(state: UserState): Promise<number> {
+  if (!SUPPORTED) return 0;
+  if ((await getPermission()) !== "granted") return 0;
+
+  await ensureChannels();
 
   await Notifications.cancelAllScheduledNotificationsAsync();
   const { settings, riyadh } = state;
@@ -152,7 +182,7 @@ export async function syncReminders(state: UserState): Promise<number> {
 
   if (settings.salawatReminder) {
     salawatTimes(settings.salawatInterval).forEach((t, i) =>
-      add("الصلاة على النبي ﷺ", SALAWAT_MESSAGES[i % SALAWAT_MESSAGES.length], daily(t.hour, t.minute), "/", salawatSound())
+      add("الصلاة على النبي ﷺ", SALAWAT_MESSAGES[i % SALAWAT_MESSAGES.length], daily(t.hour, t.minute, salawatChannel()), "/", salawatSound())
     );
   }
 
@@ -202,7 +232,7 @@ export async function syncReminders(state: UserState): Promise<number> {
   }
 
   if (settings.fridayReminder) {
-    add("جمعة مباركة", "أكثروا من الصلاة على النبي ﷺ يوم الجمعة، ولا تنسَ قراءة سورة الكهف", weekly(6, 9), "/");
+    add("يوم الجمعة", "أكثروا من الصلاة على النبي ﷺ يوم الجمعة، ولا تنسَ قراءة سورة الكهف", weekly(6, 9), "/");
   }
 
   if (riyadh.reminderEnabled) {
@@ -221,13 +251,14 @@ export async function syncReminders(state: UserState): Promise<number> {
 /** تذكير تجريبي بعد ٥ ثوانٍ للتأكد من عمل الإشعارات */
 export async function sendTestNotification(): Promise<boolean> {
   if ((await requestPermission()) !== "granted") return false;
+  await ensureChannels();
   await Notifications.scheduleNotificationAsync({
     content: {
       title: "مع النبي ﷺ",
       body: "اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ، التذكيرات تعمل بنجاح ✓",
       sound: salawatSound(),
     },
-    trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 5, channelId: CHANNEL_ID },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 5, channelId: salawatChannel() },
   });
   return true;
 }

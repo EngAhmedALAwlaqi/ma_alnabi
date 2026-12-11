@@ -7,19 +7,19 @@ import React from "react";
 import { NativeTabs } from "expo-router/native-tabs";
 import { COLORS } from "../../constants/theme";
 
-export const unstable_settings = { initialRouteName: "index" };
+export const unstable_settings = { anchor: "index" };
 
 export default function TabsLayout() {
   return (
     <NativeTabs
-      tintColor={COLORS.brand}
-      iconColor={{ default: COLORS.textMuted, selected: COLORS.brand }}
-      labelStyle={{ default: { color: COLORS.textMuted }, selected: { color: COLORS.brand } }}
+      tintColor={COLORS.tabActive}
+      iconColor={{ default: COLORS.tabInactive, selected: COLORS.tabActive }}
+      labelStyle={{ default: { color: COLORS.tabInactive }, selected: { color: COLORS.tabActive } }}
       backgroundColor={COLORS.surface}
     >
       <NativeTabs.Trigger name="profile" disableAutomaticContentInsets>
         <NativeTabs.Trigger.Icon sf={{ default: "person", selected: "person.fill" }} md="person" />
-        <NativeTabs.Trigger.Label>حسابي</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>رحلتي</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="challenges" disableAutomaticContentInsets>
         <NativeTabs.Trigger.Icon sf={{ default: "map", selected: "map.fill" }} md="map" />

@@ -1,6 +1,6 @@
 /**
  * لغة «الإعدادات» الملموسة: بطاقات بظل خفيف، مربعات أيقونات ملونة،
- * صفوف تضغط بمرونة واهتزاز، ومفاتيح تشغيل — لاستخدامها في حسابي والتحديات.
+ * صفوف تضغط بمرونة واهتزاز، ومفاتيح تشغيل — لاستخدامها في رحلتي والتحديات.
  */
 import React, { useEffect, useRef, useState } from "react";
 import { Animated, Pressable, StyleProp, StyleSheet, Switch, Text, View, ViewStyle } from "react-native";

@@ -16,7 +16,7 @@ export default function SeerahPathScreen() {
   const [node, setNode] = useState<QuizNode | null>(null);
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
-      <StatusBar style="dark" />
+      <StatusBar style="auto" />
       <TabBarSafeArea>
         {node ? <StationQuiz key={node.id} node={node} onExit={() => setNode(null)} /> : <SeerahMap onOpen={setNode} />}
       </TabBarSafeArea>

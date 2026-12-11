@@ -53,7 +53,9 @@ export const SalawatCard: React.FC<SalawatCardProps> = ({
     onIncrement?.(nextCount);
   };
 
-  const progressPercent = Math.min(100, Math.round(((count % goal) || goal) / goal * 100));
+  // يبدأ فاضي عند الصفر، ويمتلي لين يوصل الهدف، وبعد الهدف يبدأ دورة جديدة
+  const inRound = count === 0 ? 0 : count % goal || goal;
+  const progressPercent = Math.min(100, Math.round((inRound / goal) * 100));
 
   return (
     <Animated.View style={[{ transform: [{ scale: scaleAnim }] }, styles.wrapper]}>
@@ -120,17 +122,17 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   container: {
-    backgroundColor: COLORS.textPrimary,
+    backgroundColor: COLORS.heroFill,
     borderRadius: 24,
     paddingHorizontal: 18,
     paddingVertical: 18,
-    shadowColor: COLORS.brandDeep,
+    shadowColor: COLORS.shadowStrong,
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.28,
     shadowRadius: 10,
     elevation: 6,
     borderWidth: 1,
-    borderColor: COLORS.brandSoft,
+    borderColor: COLORS.heroBorder,
   },
   topRow: {
     flexDirection: "row-reverse",
@@ -165,7 +167,7 @@ const styles = StyleSheet.create({
     textAlign: "right",
   },
   mainSalawatText: {
-    color: COLORS.surface,
+    color: COLORS.onBrand,
     fontSize: 15.5,
     fontFamily: FONTS.bold,
     lineHeight: 23,
@@ -183,7 +185,7 @@ const styles = StyleSheet.create({
     minWidth: 64,
   },
   counterNumber: {
-    color: COLORS.surface,
+    color: COLORS.onBrand,
     fontSize: 24,
     fontFamily: FONTS.extraBold,
     letterSpacing: 0.5,
@@ -221,7 +223,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   reminderHint: {
-    color: COLORS.border,
+    color: COLORS.heroLine,
     fontSize: 12,
     fontFamily: FONTS.semiBold,
     textAlign: "center",

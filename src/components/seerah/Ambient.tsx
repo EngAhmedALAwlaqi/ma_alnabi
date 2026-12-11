@@ -18,30 +18,31 @@ import Svg, { Circle, Path } from "react-native-svg";
 import { useReducedMotion } from "../ui";
 import { PARCHMENT as P } from "./parchment";
 
-const CLOUD_FILL = "#fffdf6";
+const CLOUD_FILL = P.cloudLight;
 
 /** سحابة من دوائر متداخلة */
-const CloudShape: React.FC<{ w: number }> = ({ w }) => {
+const CloudShape: React.FC<{ w: number; fill?: string }> = ({ w, fill = CLOUD_FILL }) => {
   const h = w * 0.42;
   return (
     <Svg width={w} height={h}>
-      <Circle cx={w * 0.28} cy={h * 0.62} r={h * 0.36} fill={CLOUD_FILL} />
-      <Circle cx={w * 0.5} cy={h * 0.45} r={h * 0.45} fill={CLOUD_FILL} />
-      <Circle cx={w * 0.72} cy={h * 0.6} r={h * 0.36} fill={CLOUD_FILL} />
-      <Circle cx={w * 0.5} cy={h * 0.72} r={h * 0.28} fill={CLOUD_FILL} />
+      <Circle cx={w * 0.28} cy={h * 0.62} r={h * 0.36} fill={fill} />
+      <Circle cx={w * 0.5} cy={h * 0.45} r={h * 0.45} fill={fill} />
+      <Circle cx={w * 0.72} cy={h * 0.6} r={h * 0.36} fill={fill} />
+      <Circle cx={w * 0.5} cy={h * 0.72} r={h * 0.28} fill={fill} />
     </Svg>
   );
 };
 
 /** سحابة تمشي من اليمين لليسار ببطء شديد، وتبدأ من نقطة مختلفة (phase) عشان ما يمشون مع بعض */
-const DriftCloud: React.FC<{ width: number; y: number; w: number; duration: number; phase: number; opacity: number }> = ({
-  width,
-  y,
-  w,
-  duration,
-  phase,
-  opacity,
-}) => {
+export const DriftCloud: React.FC<{
+  width: number;
+  y: number;
+  w: number;
+  duration: number;
+  phase: number;
+  opacity: number;
+  fill?: string;
+}> = ({ width, y, w, duration, phase, opacity, fill }) => {
   const reduce = useReducedMotion();
   const v = useSharedValue(phase);
   useEffect(() => {
@@ -60,13 +61,13 @@ const DriftCloud: React.FC<{ width: number; y: number; w: number; duration: numb
   }));
   return (
     <Reanimated.View pointerEvents="none" style={[styles.abs, { top: y, left: 0, opacity }, style]}>
-      <CloudShape w={w} />
+      <CloudShape w={w} fill={fill} />
     </Reanimated.View>
   );
 };
 
 /** طير صغير يرفرف */
-const Bird: React.FC<{ size: number; delay: number }> = ({ size, delay }) => {
+const Bird: React.FC<{ size: number; delay: number; color: string }> = ({ size, delay, color }) => {
   const flap = useSharedValue(1);
   useEffect(() => {
     flap.set(
@@ -81,14 +82,19 @@ const Bird: React.FC<{ size: number; delay: number }> = ({ size, delay }) => {
   return (
     <Reanimated.View style={style}>
       <Svg width={size} height={size * 0.5} viewBox="0 0 20 10">
-        <Path d="M1 7 Q5.5 1 10 6 Q14.5 1 19 7" stroke={P.inkSoft} strokeWidth={1.6} fill="none" strokeLinecap="round" />
+        <Path d="M1 7 Q5.5 1 10 6 Q14.5 1 19 7" stroke={color} strokeWidth={1.6} fill="none" strokeLinecap="round" />
       </Svg>
     </Reanimated.View>
   );
 };
 
 /** سرب من ٣ طيور يعبر الشاشة، ثم يرتاح فترة ويرجع */
-const Flock: React.FC<{ width: number; y: number }> = ({ width, y }) => {
+export const Flock: React.FC<{ width: number; y: number; color?: string; opacity?: number }> = ({
+  width,
+  y,
+  color = P.inkSoft,
+  opacity,
+}) => {
   const v = useSharedValue(0);
   useEffect(() => {
     v.set(
@@ -114,13 +120,13 @@ const Flock: React.FC<{ width: number; y: number }> = ({ width, y }) => {
     ],
   }));
   return (
-    <Reanimated.View pointerEvents="none" style={[styles.abs, styles.flock, { top: y, left: 0 }, style]}>
-      <Bird size={18} delay={0} />
+    <Reanimated.View pointerEvents="none" style={[styles.abs, styles.flock, { top: y, left: 0 }, opacity != null && { opacity }, style]}>
+      <Bird size={18} delay={0} color={color} />
       <View style={styles.birdLow}>
-        <Bird size={14} delay={140} />
+        <Bird size={14} delay={140} color={color} />
       </View>
       <View style={styles.birdLower}>
-        <Bird size={12} delay={260} />
+        <Bird size={12} delay={260} color={color} />
       </View>
     </Reanimated.View>
   );

@@ -1,8 +1,8 @@
 /**
  * رياض الصالحين للإمام النووي: النص الكامل مشكولاً (١٨٩٦ حديثاً، ٣٧٢ باباً، ٢٠ كتاباً) مضمّن داخل التطبيق.
  * المصدر: موسوعة رياض الصالحين، IslamHouse.com / IslamEnc.com (https://riyadh.islamenc.com)،
- * طبعة «رَوْحٌ وَرَيَاحِينُ شرح رياض الصالحين». سياسة النشر تسمح بالاستخدام في التطبيقات وبلا إنترنت
- * بشرط عدم تغيير النص وذكر المصدر بوضوح، لذلك يُعرض النص كما هو حرفياً.
+ * طبعة «رَوْحٌ وَرَيَاحِينُ شرح رياض الصالحين». يُعرض النص كما هو حرفياً مع ذكر المصدر.
+ * تنبيه (٢٠٢٦-١٢-١١): لم يُعثر على سياسة نشر مكتوبة للموسوعة تأذن بالاستخدام في التطبيقات؛ الإذن يُطلب من IslamHouse.
  * المأخوذ: عناوين الأبواب وآياتها، ونص الأحاديث، والتخريج، وتنبيه «إسناده ضعيف» من حواشي الطبعة.
  * ملف كل كتاب لا يُقرأ إلا عند فتحه أول مرة، فلا يثقل فتح التطبيق.
  */
@@ -83,7 +83,20 @@ const LOADERS: Record<number, () => BookFile> = {
 };
 
 const EMPTY_BOOK: BookFile = { chapters: [], hadiths: [] };
-const loadBook = (bookId: number): BookFile => LOADERS[bookId]?.() ?? EMPTY_BOOK;
+
+/**
+ * عرض «صلى الله عليه وسلم» في نص الحديث بالرمز «ﷺ» وقت العرض فقط؛ ملفات الكتاب تبقى حرفية كما من المصدر.
+ * مُطفأ حتى يأذن IslamHouse (شرطهم عدم تغيير النص). للتفعيل: true. للتراجع: false.
+ */
+export const SALAWAT_AS_SYMBOL = false;
+
+const SALAWAT = /صلى الله عليه وسلم/g;
+const shownBooks: Record<number, BookFile> = {};
+const loadBook = (bookId: number): BookFile => {
+  const raw = LOADERS[bookId]?.() ?? EMPTY_BOOK;
+  if (!SALAWAT_AS_SYMBOL) return raw;
+  return (shownBooks[bookId] ??= { ...raw, hadiths: raw.hadiths.map((h) => ({ ...h, t: h.t.replace(SALAWAT, "ﷺ") })) });
+};
 
 export function getBookHadiths(bookId: number): RiyadhHadith[] {
   return loadBook(bookId).hadiths;
@@ -136,9 +149,37 @@ export interface RiyadhSearchHit {
   chapter?: RiyadhChapter;
 }
 
-let searchIndex: { book: RiyadhBook; hadith: RiyadhHadith; chapter?: RiyadhChapter; norm: string }[] | null = null;
+type IndexEntry = { book: RiyadhBook; hadith: RiyadhHadith; chapter?: RiyadhChapter; norm: string };
+/** فهرس البحث يُبنى كتاباً كتاباً؛ indexed = عدد الكتب المفهرسة */
+const searchIndex: IndexEntry[] = [];
+let indexed = 0;
 
-/** بحث في الكتاب كاملاً (يُبنى الفهرس أول مرة فقط). يقبل رقم الحديث أيضاً. */
+function indexNextBook() {
+  const book = RIYADH_BOOKS[indexed++];
+  for (const hadith of getBookHadiths(book.id)) {
+    const chapter = chapterOfHadith(book.id, hadith.n);
+    // عنوان الباب داخل الفهرس: البحث عن «الصبر» يجد أحاديث باب الصبر أيضاً
+    searchIndex.push({ book, hadith, chapter, norm: normalizeArabic(`${hadith.t} ${hadith.s} ${chapter?.title ?? ""}`) });
+  }
+}
+
+let warming = false;
+/**
+ * يجهّز فهرس البحث في الخلفية كتاباً بعد كتاب، مع راحة بين كل كتاب،
+ * فلا تعلق الشاشة. يُستدعى أول ما يضغط المستخدم على خانة البحث.
+ */
+export function warmRiyadhSearch() {
+  if (warming || indexed >= RIYADH_BOOKS.length) return;
+  warming = true;
+  const step = () => {
+    if (indexed >= RIYADH_BOOKS.length) return void (warming = false);
+    indexNextBook();
+    setTimeout(step, 0);
+  };
+  setTimeout(step, 0);
+}
+
+/** بحث في الكتاب كاملاً. يقبل رقم الحديث أيضاً. */
 export function searchRiyadh(query: string, limit = 40): { hits: RiyadhSearchHit[]; total: number } {
   const raw = query.trim();
   if (!raw) return { hits: [], total: 0 };
@@ -148,15 +189,8 @@ export function searchRiyadh(query: string, limit = 40): { hits: RiyadhSearchHit
     const hadith = book ? getBookHadiths(book.id).find((h) => h.n === asNumber) : undefined;
     return book && hadith ? { hits: [{ book, hadith, chapter: chapterOfHadith(book.id, hadith.n) }], total: 1 } : { hits: [], total: 0 };
   }
-  if (!searchIndex) {
-    searchIndex = RIYADH_BOOKS.flatMap((book) =>
-      getBookHadiths(book.id).map((hadith) => {
-        const chapter = chapterOfHadith(book.id, hadith.n);
-        // عنوان الباب داخل الفهرس: البحث عن «الصبر» يجد أحاديث باب الصبر أيضاً
-        return { book, hadith, chapter, norm: normalizeArabic(`${hadith.t} ${hadith.s} ${chapter?.title ?? ""}`) };
-      })
-    );
-  }
+  // لو بحث قبل ما يكمل التجهيز، نكمل الباقي الآن
+  while (indexed < RIYADH_BOOKS.length) indexNextBook();
   const words = normalizeArabic(raw).split(/\s+/).filter(Boolean);
   const hits: RiyadhSearchHit[] = [];
   let total = 0;

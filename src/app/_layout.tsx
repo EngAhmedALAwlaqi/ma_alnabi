@@ -6,6 +6,8 @@ import { UserProvider, useUser } from "../store/UserStore";
 import { LoadingScreen } from "../components/LoadingScreen";
 import { COLORS } from "../constants/theme";
 import { addNotificationTapListener, syncReminders } from "../utils/notifications";
+import { ShareSheetHost } from "../components/ShareCard";
+import { syncHadithWidget } from "../utils/widgetSync";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -55,6 +57,11 @@ function AppGate() {
     syncReminders(stateRef.current).catch(() => {});
   }, [hydrated, state.onboarded, reminderKey]);
 
+  // ويدجت «حديث اليوم» يتبع حديث الرئيسية
+  useEffect(() => {
+    if (hydrated && state.onboarded) syncHadithWidget(stateRef.current);
+  }, [hydrated, state.onboarded, state.daily.date, state.daily.hadithN, state.riyadh.read]);
+
   // الضغط على التذكير يفتح الشاشة المناسبة
   useEffect(() => addNotificationTapListener((screen) => router.push(screen as never)), []);
 
@@ -69,6 +76,7 @@ function AppGate() {
           contentStyle: { backgroundColor: COLORS.background },
         }}
       />
+      <ShareSheetHost />
       {showLoader && <LoadingScreen ready={hydrated} onFinish={handleFinish} />}
     </View>
   );

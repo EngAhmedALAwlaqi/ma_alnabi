@@ -75,7 +75,7 @@ const BOTTOM_PAD = 140;
 const ERA_GAP = 80;
 /** كم نقطة مقفلة تظهر قبل السحب */
 const FOG_AHEAD = 3;
-const CLOUD = "#fbf6ea";
+const CLOUD = P.cloud;
 /** كم يظهر من السحب فوق حدّها قبل نهاية التمرير */
 const FOG_PEEK = 240;
 /** مسافة إضافية يقدر يطلعها داخل السحب، وإذا ترك الشاشة ترجّعه الخريطة لحدّها */
@@ -103,7 +103,7 @@ export const Hearts: React.FC<{ count: number; size?: number }> = ({
         key={i}
         name={i < count ? "heart" : "heart-outline"}
         size={size}
-        color={i < count ? "#c25953" : P.lockedInk}
+        color={i < count ? P.heart : P.lockedInk}
       />
     ))}
   </View>
@@ -235,7 +235,7 @@ const Fog: React.FC<{ width: number; from: number; to: number }> = ({
       <Svg width={width} height="100%" style={StyleSheet.absoluteFill}>
         <Defs>
           <LinearGradient id="fogGrad" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#f3ead6" stopOpacity="1" />
+            <Stop offset="0" stopColor={P.paperGlow} stopOpacity="1" />
             <Stop offset="1" stopColor={CLOUD} stopOpacity="1" />
           </LinearGradient>
         </Defs>
@@ -250,7 +250,7 @@ const Fog: React.FC<{ width: number; from: number; to: number }> = ({
             { left: (i % 2 ? 0.55 : 0.1) * width, bottom: 120 + i * 140 },
           ]}
         >
-          <Ionicons name="cloud" size={64 + i * 10} color="#efe4cc" />
+          <Ionicons name="cloud" size={64 + i * 10} color={P.cloudSoft} />
         </View>
       ))}
       <View style={styles.fogLabel}>
@@ -425,7 +425,7 @@ export const SeerahMap: React.FC<{ onOpen: (n: QuizNode) => void }> = ({
             style={styles.badgeBtn}
             accessibilityLabel={`الشارات: ${ar(badgeCount)} من ${ar(SEERAH_BADGES.length)}`}
           >
-            <Ionicons name="ribbon" size={16} color="#b58525" />
+            <Ionicons name="ribbon" size={16} color={P.gold} />
             <Text style={styles.badgeBtnText}>
               {ar(badgeCount)}/{ar(SEERAH_BADGES.length)}
             </Text>
@@ -463,7 +463,7 @@ export const SeerahMap: React.FC<{ onOpen: (n: QuizNode) => void }> = ({
           </View>
           <View style={styles.chip}>
             <View style={styles.chipRow}>
-              <Ionicons name="star" size={14} color="#b58525" />
+              <Ionicons name="star" size={14} color={P.gold} />
               <Text style={styles.chipValue}>{ar(points)}</Text>
             </View>
             <Text style={styles.chipSub} numberOfLines={1}>
@@ -561,7 +561,7 @@ export const SeerahMap: React.FC<{ onOpen: (n: QuizNode) => void }> = ({
                 {doneD ? (
                   <Path
                     d={doneD}
-                    stroke="#b58525"
+                    stroke={P.gold}
                     strokeWidth={4}
                     strokeDasharray="10 7"
                     strokeLinecap="round"
@@ -879,7 +879,7 @@ const StationSheet: React.FC<{
                   <Ionicons
                     name={kDone ? "checkmark-circle" : STAGES[k].icon}
                     size={15}
-                    color={kDone ? "#85601b" : isThis ? P.ink : P.lockedInk}
+                    color={kDone ? P.goldText : isThis ? P.ink : P.lockedInk}
                   />
                   <Text style={[styles.stageStepText, (kDone || isThis) && styles.stageStepTextOn]}>
                     {STAGES[k].title}
@@ -946,7 +946,7 @@ const styles = StyleSheet.create({
     backgroundColor: P.paper,
     borderBottomWidth: 1,
     borderBottomColor: P.edge,
-    shadowColor: "#3b2004",
+    shadowColor: P.shadow,
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.08,
     shadowRadius: 6,
@@ -996,7 +996,7 @@ const styles = StyleSheet.create({
     borderColor: P.edge,
   },
   chipWide: { flex: 1.5, alignItems: "stretch" },
-  chipEmpty: { borderColor: "#e3b9b4", backgroundColor: "#fbefe9" },
+  chipEmpty: { borderColor: P.badBorder, backgroundColor: P.badTintSoft },
   chipRow: {
     flexDirection: "row-reverse",
     alignItems: "center",
@@ -1029,7 +1029,7 @@ const styles = StyleSheet.create({
     flexDirection: "row-reverse",
     marginHorizontal: 4,
   },
-  trackFill: { height: 5, borderRadius: 3, backgroundColor: "#b58525" },
+  trackFill: { height: 5, borderRadius: 3, backgroundColor: P.gold },
   hearts: { flexDirection: "row-reverse", gap: 3 },
 
   mapCrop: { overflow: "hidden", backgroundColor: CLOUD },
@@ -1081,26 +1081,26 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderWidth: 3,
     borderColor: P.paperLight,
-    shadowColor: "#3b2004",
+    shadowColor: P.shadow,
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.2,
     shadowRadius: 5,
     elevation: 4,
   },
   nodeSmall: { borderWidth: 2.5 },
-  nodeDone: { backgroundColor: "#b58525" },
-  nodeCurrent: { backgroundColor: "#351e08", borderColor: "#d7ad41" },
+  nodeDone: { backgroundColor: P.gold },
+  nodeCurrent: { backgroundColor: P.brand, borderColor: P.goldBright },
   nodeLocked: {
     backgroundColor: P.locked,
     borderColor: P.paperDark,
     shadowOpacity: 0,
     elevation: 0,
   },
-  nodeCalm: { backgroundColor: "#7a6a55" },
+  nodeCalm: { backgroundColor: P.calm },
   pulse: {
     position: "absolute",
     borderWidth: 3,
-    borderColor: "#d7ad41",
+    borderColor: P.goldBright,
   },
   num: {
     position: "absolute",
@@ -1115,7 +1115,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  numDone: { borderColor: "#b58525" },
+  numDone: { borderColor: P.gold },
   numText: { fontFamily: FONTS.bold, fontSize: 11, color: P.ink },
   check: {
     position: "absolute",
@@ -1124,7 +1124,7 @@ const styles = StyleSheet.create({
     width: 20,
     height: 20,
     borderRadius: 10,
-    backgroundColor: "#85601b",
+    backgroundColor: P.goldDeep,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 2,
@@ -1166,7 +1166,7 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: "#b58525",
+    backgroundColor: P.gold,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 3,
@@ -1190,7 +1190,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
 
-  backdrop: { flex: 1, backgroundColor: "rgba(39,20,3,0.35)" },
+  backdrop: { flex: 1, backgroundColor: P.backdrop },
   sheet: {
     backgroundColor: P.paperLight,
     borderTopLeftRadius: 26,
@@ -1213,7 +1213,7 @@ const styles = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: 26,
-    backgroundColor: "#351e08",
+    backgroundColor: P.brand,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1243,7 +1243,7 @@ const styles = StyleSheet.create({
     borderColor: P.paperDark,
     backgroundColor: P.paper,
   },
-  stageStepDone: { borderColor: "#d8bb7a", backgroundColor: "#f6ead0" },
+  stageStepDone: { borderColor: P.goldEdge, backgroundColor: P.goodTint },
   stageStepThis: { borderColor: P.ink, borderWidth: 1.5 },
   stageStepText: { fontFamily: FONTS.semiBold, fontSize: 13, color: P.lockedInk },
   stageStepTextOn: { color: P.ink },
@@ -1289,7 +1289,7 @@ const styles = StyleSheet.create({
     borderColor: P.edge,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    shadowColor: "#3b2004",
+    shadowColor: P.shadow,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.12,
     shadowRadius: 10,
@@ -1326,7 +1326,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    backgroundColor: "#351e08",
+    backgroundColor: P.brand,
     borderRadius: 16,
     paddingVertical: 15,
   },

@@ -106,6 +106,8 @@ interface BattlesMapProps {
   onSelect: (battle: BattleItem, index: number) => void;
   showRoute: boolean;
   showGrid?: boolean;
+  /** أسماء كل المواقع، أو اسم المختارة فقط (أنظف) */
+  showAllLabels?: boolean;
   width: number;
   height: number;
 }
@@ -116,6 +118,7 @@ export const BattlesMap = memo(function BattlesMap({
   onSelect,
   showRoute,
   showGrid = false,
+  showAllLabels = true,
   width,
   height,
 }: BattlesMapProps) {
@@ -189,7 +192,8 @@ export const BattlesMap = memo(function BattlesMap({
       </Defs>
 
       {/* اليابسة */}
-      <Rect x={0} y={0} width={MAP_W} height={MAP_H} fill="url(#land)" />
+      {/* اليابسة أوسع من حدود الإسقاط حتى ما يظهر فراغ أبيض لما تتسع نافذة العرض */}
+      <Rect x={-MAP_W} y={-MAP_H} width={MAP_W * 3} height={MAP_H * 3} fill="url(#land)" />
 
       {/* البحر الأحمر */}
       <Path d={SEA_D} fill="url(#sea)" />
@@ -280,11 +284,11 @@ export const BattlesMap = memo(function BattlesMap({
               cx={p.x}
               cy={p.y}
               r={(isSel ? 5.5 : 3.8) * u}
-              fill={isSel ? COLORS.brand : COLORS.surface}
-              stroke={isSel ? COLORS.goldLight : COLORS.brandSoft}
+              fill={isSel ? COLORS.gold : COLORS.surface}
+              stroke={isSel ? COLORS.surface : COLORS.goldDeep}
               strokeWidth={(isSel ? 1.8 : 1.2) * u}
             />
-            {isSel && <Circle cx={p.x} cy={p.y} r={1.8 * u} fill={COLORS.goldLight} />}
+            {isSel && <Circle cx={p.x} cy={p.y} r={1.8 * u} fill={COLORS.surface} />}
             {/* الاسم: المختارة داخل كبسولة، والباقي نص صغير */}
             {isSel ? (
               <G>
@@ -294,13 +298,15 @@ export const BattlesMap = memo(function BattlesMap({
                   width={battle.name.length * 4.6 * u + 9 * u}
                   height={13 * u}
                   rx={6.5 * u}
-                  fill={COLORS.brand}
+                  fill={COLORS.surface}
+                  stroke={COLORS.gold}
+                  strokeWidth={0.8 * u}
                 />
                 <SvgText
                   x={anchor === "end" ? lx - 1.5 * u : anchor === "start" ? lx + 1.5 * u : lx}
                   y={ly}
                   fontSize={8.2 * u}
-                  fill={COLORS.textOnDark}
+                  fill={COLORS.goldDeep}
                   fontFamily={FONTS.bold}
                   fontWeight="bold"
                   textAnchor={anchor}
@@ -308,11 +314,11 @@ export const BattlesMap = memo(function BattlesMap({
                   {battle.name}
                 </SvgText>
               </G>
-            ) : (
+            ) : showAllLabels ? (
               <SvgText x={lx} y={ly} fontSize={7.6 * u} fill={COLORS.brandSoft} fontFamily={FONTS.semiBold} textAnchor={anchor}>
                 {battle.name}
               </SvgText>
-            )}
+            ) : null}
           </G>
         );
       })}

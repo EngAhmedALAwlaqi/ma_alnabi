@@ -6,7 +6,6 @@ import {
   Linking,
   Modal,
   Pressable,
-  Share,
   StyleSheet,
   Text,
   TextInput,
@@ -22,6 +21,7 @@ import { toArabicNumerals } from "../../utils/arabicNumerals";
 import { IslamicWatermark } from "../../components/IslamicWatermark";
 import { TopHeader } from "../../components/TopHeader";
 import { HadithCommentary } from "../../components/HadithCommentary";
+import { WeakHadithNotice } from "../../components/WeakHadithNotice";
 import { TabBarSafeArea } from "../../components/TabBarSafeArea";
 import {
   RIYADH_BOOKS,
@@ -38,11 +38,14 @@ import {
   getBookHadiths,
   riyadhSaveKey,
   searchRiyadh,
+  warmRiyadhSearch,
 } from "../../data/riyadh";
-import { useUserActions, useUserSelector } from "../../store/UserStore";
+import { nextRiyadhHadith, useUserActions, useUserSelector } from "../../store/UserStore";
 import { formatHour } from "../../utils/notifications";
 import { ProgressBar, OpacityPressable } from "../../components/ui";
 import { COLORS, RADIUS, SHADOW } from "../../constants/theme";
+import { ReadingText } from "../../utils/readingScale";
+import { shareCard } from "../../components/ShareCard";
 
 const ar = toArabicNumerals;
 /** تمييز العدد: حديث واحد، حديثان، ٣–١٠ أحاديث، وما فوقها حديثاً */
@@ -68,7 +71,7 @@ const CompletionCelebration: React.FC<{ visible: boolean; title: string; onDone:
     <Animated.View style={[celebrate.overlay, { opacity }]} pointerEvents="none">
       <Animated.View style={[celebrate.card, { transform: [{ scale }] }]}>
         <View style={celebrate.circle}>
-          <Ionicons name="checkmark" size={46} color={COLORS.brandDeep} />
+          <Ionicons name="checkmark" size={46} color={COLORS.onGold} />
         </View>
         <Text style={celebrate.title}>أتممت الكتاب، بارك الله فيك</Text>
         <Text style={celebrate.sub}>{title}</Text>
@@ -83,7 +86,7 @@ const CompletionCelebration: React.FC<{ visible: boolean; title: string; onDone:
 
 const celebrate = StyleSheet.create({
   overlay: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(39,20,3,0.55)", alignItems: "center", justifyContent: "center", zIndex: 50 },
-  card: { width: 280, backgroundColor: COLORS.brand, borderRadius: RADIUS.xl, padding: 26, alignItems: "center", ...SHADOW.strong },
+  card: { width: 280, backgroundColor: COLORS.brandFill, borderRadius: RADIUS.xl, padding: 26, alignItems: "center", ...SHADOW.strong },
   circle: { width: 86, height: 86, borderRadius: 43, backgroundColor: COLORS.goldLight, alignItems: "center", justifyContent: "center" },
   title: { marginTop: 16, fontSize: 18, color: COLORS.textOnDark, fontFamily: FONTS.bold, fontWeight: "800", textAlign: "center" },
   sub: { marginTop: 6, fontSize: 13.5, color: COLORS.textOnDarkMuted, fontFamily: FONTS.regular, textAlign: "center" },
@@ -111,7 +114,7 @@ const BookCard = memo(function BookCard({ item, done, readCount, onOpen }: BookC
     >
       <View style={styles.chapterHeader}>
         <View style={[styles.chapterNumberCircle, done && styles.chapterNumberDone]}>
-          {done ? <Ionicons name="checkmark" size={18} color={COLORS.surface} /> : <Text style={styles.chapterNumberText}>{ar(item.id)}</Text>}
+          {done ? <Ionicons name="checkmark" size={18} color={COLORS.onBrand} /> : <Text style={styles.chapterNumberText}>{ar(item.id)}</Text>}
         </View>
         <View style={styles.chapterTitlesBox}>
           <Text style={styles.chapterTitleText}>{item.title}</Text>
@@ -165,7 +168,7 @@ const ChapterRow = memo(function ChapterRow({ chapter, count, readCount, open, o
       <View style={styles.babNum}>
         {done ? (
           <View style={styles.babDoneDot}>
-            <Ionicons name="checkmark" size={13} color={COLORS.surface} />
+            <Ionicons name="checkmark" size={13} color={COLORS.onBrand} />
           </View>
         ) : (
           <Text style={[styles.babNumLabel, open && styles.babNumLabelOpen]}>{ar(chapter.id)}</Text>
@@ -222,7 +225,7 @@ const HadithRow = memo(function HadithRow({ hadith, book, chapter, isRead, isSav
   return (
     <Pressable
       onPress={() => onRead(hadith, book, isRead)}
-      accessibilityRole="button"
+      accessibilityRole="checkbox"
       accessibilityState={{ checked: isRead }}
       accessibilityLabel={`حديث رقم ${ar(hadith.n)}${isRead ? "، مقروء" : ""}`}
       accessibilityHint={isRead ? undefined : "اضغط على البطاقة بعد القراءة لتسجيلها"}
@@ -259,22 +262,17 @@ const HadithRow = memo(function HadithRow({ hadith, book, chapter, isRead, isSav
       ) : null}
 
       <View style={styles.hadithTextWrapper}>
-        <Text style={styles.hadithMainText}>{hadith.t}</Text>
+        <ReadingText style={styles.hadithMainText}>{hadith.t}</ReadingText>
       </View>
 
       {hadith.s ? (
         <View style={styles.sourceRow}>
-          <Ionicons name="shield-checkmark" size={13} color={COLORS.goldInk} />
+          <Ionicons name={hadith.w ? "document-text-outline" : "shield-checkmark"} size={13} color={COLORS.goldInk} />
           <Text style={styles.hadithSourceText}>{hadith.s}</Text>
         </View>
       ) : null}
 
-      {hadith.w ? (
-        <View style={styles.weakRow}>
-          <Ionicons name="information-circle-outline" size={14} color={COLORS.danger} />
-          <Text style={styles.weakText}>تنبيه المحقق: {hadith.w}</Text>
-        </View>
-      ) : null}
+      {hadith.w ? <WeakHadithNotice note={hadith.w} /> : null}
 
       {hadith.c ? <HadithCommentary c={hadith.c} /> : null}
 
@@ -322,7 +320,7 @@ export default function RiyadhScreen() {
   const savedHadiths = useUserSelector((s) => s.savedHadiths);
   const dailyHadithN = useUserSelector((s) => s.daily.hadithN);
   const { toggleHadithRead, completeChapter, setLastChapter, toggleSavedHadith, markRead } = useUserActions();
-  const { read, completed, lastChapterId } = riyadhState;
+  const { read, completed } = riyadhState;
 
   /* جاي من الرئيسية برقم حديث: نفتح كتابه وبابه وننزل للحديث نفسه.
      «at» يتغير مع كل ضغطة، فالضغط مرة ثانية على نفس الحديث يشتغل بعد */
@@ -346,7 +344,20 @@ export default function RiyadhScreen() {
   const readOf = (b: RiyadhBook) => (read[String(b.id)] ?? EMPTY).length;
   const totalRead = RIYADH_BOOKS.reduce((n, b) => n + readOf(b), 0);
   const overall = RIYADH_TOTAL ? totalRead / RIYADH_TOTAL : 0;
-  const lastBook = RIYADH_BOOKS.find((b) => b.id === lastChapterId) ?? RIYADH_BOOKS.find((b) => !completed.includes(b.id));
+  // «تابع من حيث توقفت»: أول حديث غير مقروء بترتيب الكتاب (الفائت له الأولوية)
+  const nextN = useMemo(() => nextRiyadhHadith(riyadhState), [riyadhState]);
+  const nextBook = bookOfHadith(nextN);
+  const openNext = () => {
+    if (!nextBook) return;
+    Haptics.selectionAsync().catch(() => {});
+    const chapter = chapterOfHadith(nextBook.id, nextN);
+    setSearchQuery("");
+    setOpenChapter(chapter?.id ?? null);
+    setScrollTo(null);
+    setFocusHadith(nextN);
+    setLastChapter(nextBook.id);
+    setSelectedBook(nextBook);
+  };
 
   /* البحث في الكتاب كاملاً (نص الحديث والتخريج، أو رقم الحديث) */
   const query = deferredQuery.trim();
@@ -434,12 +445,15 @@ export default function RiyadhScreen() {
     setCelebrating(true);
   };
 
-  const handleShareHadith = async (h: RiyadhHadith, book: RiyadhBook) => {
-    try {
-      await Share.share({
-        message: `من كتاب رياض الصالحين للإمام النووي\n${book.title}، حديث رقم ${ar(h.n)}\n\n${h.t}${h.s ? `\n\n(${h.s})` : ""}${h.w ? `\n\nتنبيه: ${h.w}` : ""}\n\nالمصدر: ${RIYADH_SOURCE}\n— تطبيق مع النبي ﷺ`,
-      });
-    } catch {}
+  const handleShareHadith = (h: RiyadhHadith, book: RiyadhBook) => {
+    shareCard({
+      kind: "من رياض الصالحين",
+      icon: "book-outline",
+      text: h.t,
+      source: `${book.title}، حديث رقم ${ar(h.n)}`,
+      note: [h.s ? `(${h.s})` : "", h.w ? `تنبيه: ${h.w}` : ""].filter(Boolean).join("\n") || undefined,
+      message: `من كتاب رياض الصالحين للإمام النووي\n${book.title}، حديث رقم ${ar(h.n)}\n\n${h.t}${h.s ? `\n\n(${h.s})` : ""}${h.w ? `\n\nتنبيه: ${h.w}` : ""}\n\nالمصدر: ${RIYADH_SOURCE}\n— تطبيق مع النبي ﷺ`,
+    });
   };
 
   /** يفتح الكتاب على قائمة أبوابه؛ ولو بدأ القراءة فيه نفتح له الباب الذي وقف عنده */
@@ -448,11 +462,9 @@ export default function RiyadhScreen() {
     const readList = read[String(book.id)] ?? EMPTY;
     let resume: number | null = null;
     if (readList.length > 0 && !completed.includes(book.id)) {
-      // نكمل بعد آخر حديث قرأه (القائمة بترتيب التسجيل)، ولو ما بعده شيء نرجع لأول غير مقروء
+      // نفتح على أول حديث غير مقروء في الكتاب (الفائت له الأولوية على ما بعده)
       const readSet = new Set(readList);
-      const lastRead = readList[readList.length - 1];
-      const hadiths = getBookHadiths(book.id);
-      const firstUnread = hadiths.find((h) => h.n > lastRead && !readSet.has(h.n)) ?? hadiths.find((h) => !readSet.has(h.n));
+      const firstUnread = getBookHadiths(book.id).find((h) => !readSet.has(h.n));
       resume = firstUnread ? chapterOfHadith(book.id, firstUnread.n)?.id ?? null : null;
     }
     setOpenChapter(resume);
@@ -501,16 +513,16 @@ export default function RiyadhScreen() {
           <Text style={styles.journeyPct}>{ar(totalRead > 0 && overall < 0.01 ? 1 : Math.round(overall * 100))}٪</Text>
         </View>
         <ProgressBar value={overall} height={8} color={COLORS.goldLight} track="rgba(215,173,65,0.18)" style={{ marginTop: 12 }} />
-        {lastBook && (
-          <Pressable accessibilityRole="button" style={styles.continueBtn} onPress={() => openBook(lastBook)}>
+        {nextBook && (
+          <Pressable accessibilityRole="button" style={styles.continueBtn} onPress={openNext}>
             <View style={styles.flexOne}>
-              <Text style={styles.continueLabel}>{lastChapterId ? "تابع من حيث توقفت" : "ابدأ رحلة الختم"}</Text>
+              <Text style={styles.continueLabel}>{totalRead > 0 ? "تابع من حيث توقفت" : "ابدأ رحلة الختم"}</Text>
               <Text style={styles.continueChapter} numberOfLines={1}>
-                {lastBook.title}
+                {nextBook.title}، حديث {ar(nextN)}
               </Text>
             </View>
             <View style={styles.continueIcon}>
-              <Ionicons name="play" size={16} color={COLORS.brandDeep} />
+              <Ionicons name="play" size={16} color={COLORS.onGold} />
             </View>
           </Pressable>
         )}
@@ -534,6 +546,7 @@ export default function RiyadhScreen() {
           placeholderTextColor={COLORS.textMuted}
           value={searchQuery}
           onChangeText={setSearchQuery}
+          onFocus={warmRiyadhSearch}
           textAlign="right"
           returnKeyType="search"
         />
@@ -560,7 +573,7 @@ export default function RiyadhScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
-      <StatusBar style="dark" />
+      <StatusBar style="auto" />
       <TabBarSafeArea>
       <TopHeader />
 
@@ -596,7 +609,7 @@ export default function RiyadhScreen() {
       {/* شاشة الكتاب */}
       <Modal visible={!!selectedBook} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setSelectedBook(null)}>
         <SafeAreaView style={styles.modalSafeArea} edges={["top", "bottom"]}>
-          <StatusBar style="dark" />
+          <StatusBar style="auto" />
 
           {selectedBook && (
             <View style={styles.modalContainer}>
@@ -713,7 +726,7 @@ export default function RiyadhScreen() {
                             style={[styles.completeBtn, !allRead && { opacity: 0.45 }]}
                             onPress={() => handleCompleteBook(selectedBook)}
                           >
-                            <Ionicons name="ribbon" size={20} color={COLORS.brandDeep} />
+                            <Ionicons name="ribbon" size={20} color={COLORS.onGold} />
                             <Text style={styles.completeBtnText}>إتمام الكتاب</Text>
                           </Pressable>
                           {!allRead && <Text style={styles.completeHint}>افتح الأبواب واضغط على كل حديث بعد قراءته، ثم أتمم الكتاب</Text>}
@@ -760,19 +773,17 @@ const styles = StyleSheet.create({
   babNum: { width: 40, alignItems: "center", justifyContent: "center" },
   babNumLabel: { fontSize: 22, color: COLORS.goldDark, fontFamily: FONTS.quranBold, fontWeight: "700" },
   babNumLabelOpen: { color: COLORS.goldInk },
-  babDoneDot: { width: 24, height: 24, borderRadius: 12, backgroundColor: COLORS.success, alignItems: "center", justifyContent: "center" },
+  babDoneDot: { width: 24, height: 24, borderRadius: 12, backgroundColor: COLORS.successFill, alignItems: "center", justifyContent: "center" },
   babRowTitle: { fontSize: 15.5, lineHeight: 25, color: COLORS.textPrimary, fontFamily: FONTS.bold, fontWeight: "700", textAlign: "right" },
   babRowMeta: { marginTop: 3, fontSize: 12, color: COLORS.textMuted, fontFamily: FONTS.semiBold, textAlign: "right" },
   babIntroBox: { marginBottom: 12, marginRight: 14, paddingRight: 12, borderRightWidth: 2, borderRightColor: COLORS.goldLight },
   babHadith: { marginRight: 10 },
   babEndRow: { flexDirection: "row-reverse", justifyContent: "space-between", alignItems: "center", gap: 10, marginBottom: 18, marginRight: 10 },
   babEndBtn: { flexDirection: "row-reverse", alignItems: "center", gap: 4, backgroundColor: COLORS.beige, borderRadius: RADIUS.pill, paddingHorizontal: 14, minHeight: 40 },
-  babNextBtn: { backgroundColor: COLORS.brand },
+  babNextBtn: { backgroundColor: COLORS.brandFill },
   babEndText: { fontSize: 13, color: COLORS.textMid, fontFamily: FONTS.bold, fontWeight: "700" },
   babIntro: { fontSize: 16, lineHeight: 32, color: COLORS.textMid, fontFamily: FONTS.quranRegular, textAlign: "right" },
   babMore: { marginTop: 4, fontSize: 12.5, color: COLORS.goldInk, fontFamily: FONTS.semiBold, textAlign: "right" },
-  weakRow: { marginTop: 10, flexDirection: "row-reverse", alignItems: "center", gap: 5, alignSelf: "flex-end", backgroundColor: COLORS.dangerTint, borderRadius: RADIUS.pill, paddingHorizontal: 10, paddingVertical: 4 },
-  weakText: { fontSize: 12, color: COLORS.danger, fontFamily: FONTS.semiBold },
   sourceCredit: { marginTop: 12, flexDirection: "row-reverse", alignItems: "center", gap: 5, alignSelf: "flex-end" },
   sourceCreditText: { fontSize: 11.5, color: COLORS.textMuted, fontFamily: FONTS.regular, textDecorationLine: "underline" },
   emptySearch: { marginTop: 18, fontSize: 14, color: COLORS.textMuted, fontFamily: FONTS.regular, textAlign: "center" },
@@ -801,7 +812,7 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
     position: "relative",
     overflow: "hidden",
-    shadowColor: COLORS.brand,
+    shadowColor: COLORS.shadow,
     shadowOffset: { width: 0, height: 5 },
     shadowOpacity: 0.08,
     shadowRadius: 10,
@@ -817,7 +828,7 @@ const styles = StyleSheet.create({
     flexDirection: "row-reverse",
     alignItems: "center",
     gap: 5,
-    backgroundColor: COLORS.textOnDark,
+    backgroundColor: COLORS.cream,
     borderWidth: 1,
     borderColor: COLORS.border,
     paddingHorizontal: 10,
@@ -886,8 +897,8 @@ const styles = StyleSheet.create({
     borderRadius: 20,
   },
   categoryChipActive: {
-    backgroundColor: COLORS.brand,
-    borderColor: COLORS.brand,
+    backgroundColor: COLORS.brandFill,
+    borderColor: COLORS.brandFill,
   },
   categoryText: {
     color: COLORS.textMid,
@@ -895,7 +906,7 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.semiBold,
   },
   categoryTextActive: {
-    color: COLORS.surface,
+    color: COLORS.onBrand,
     fontFamily: FONTS.bold,
   },
 
@@ -927,7 +938,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     borderWidth: 1,
     borderColor: COLORS.mapLand,
-    shadowColor: COLORS.brand,
+    shadowColor: COLORS.shadow,
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.05,
     shadowRadius: 6,
@@ -940,7 +951,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   journeyCard: {
-    backgroundColor: COLORS.brand,
+    backgroundColor: COLORS.brandFill,
     borderRadius: RADIUS.xl,
     padding: 18,
     marginBottom: 14,
@@ -967,7 +978,7 @@ const styles = StyleSheet.create({
   continueChapter: { marginTop: 2, fontSize: 14.5, color: COLORS.textOnDark, fontFamily: FONTS.bold, fontWeight: "700", textAlign: "right" },
   continueIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: COLORS.goldLight, alignItems: "center", justifyContent: "center" },
   chapterCardDone: { borderColor: COLORS.successBorder },
-  chapterNumberDone: { backgroundColor: COLORS.success, borderColor: COLORS.success },
+  chapterNumberDone: { backgroundColor: COLORS.successFill, borderColor: COLORS.successFill },
   chapterProgressRow: { flexDirection: "row-reverse", alignItems: "center", gap: 10, marginTop: 12 },
   chapterProgressText: { fontSize: 11.5, color: COLORS.textMuted, fontFamily: FONTS.semiBold, minWidth: 44, textAlign: "left" },
   modalProgress: { flexDirection: "row-reverse", alignItems: "center", gap: 10, paddingHorizontal: 18, paddingBottom: 10 },
@@ -987,7 +998,7 @@ const styles = StyleSheet.create({
     gap: 8,
     ...SHADOW.card,
   },
-  completeBtnText: { fontSize: 16, color: COLORS.brandDeep, fontFamily: FONTS.bold, fontWeight: "800" },
+  completeBtnText: { fontSize: 16, color: COLORS.onGold, fontFamily: FONTS.bold, fontWeight: "800" },
   completeHint: { marginTop: 8, fontSize: 12, color: COLORS.textMuted, fontFamily: FONTS.regular },
   completedBanner: {
     width: "100%",
@@ -1124,12 +1135,12 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: COLORS.brand,
+    backgroundColor: COLORS.brandFill,
     alignItems: "center",
     justifyContent: "center",
   },
   modalIndexNumber: {
-    color: COLORS.surface,
+    color: COLORS.onBrand,
     fontSize: 13,
     fontFamily: FONTS.bold,
   },
@@ -1211,7 +1222,7 @@ const styles = StyleSheet.create({
     marginBottom: 14,
     borderWidth: 1,
     borderColor: COLORS.mapLand,
-    shadowColor: COLORS.brand,
+    shadowColor: COLORS.shadow,
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.05,
     shadowRadius: 6,

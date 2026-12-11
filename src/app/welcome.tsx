@@ -15,12 +15,13 @@ import { StatusBar } from "expo-status-bar";
 import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { Ionicons } from "@expo/vector-icons";
-import { AppLogo } from "../components/AppLogo";
+import { TextLogo } from "../components/TextLogo";
 import { useUserActions } from "../store/UserStore";
 import { requestPermission } from "../utils/notifications";
 import { COLORS, RADIUS, SHADOW } from "../constants/theme";
 import { FONTS } from "../constants/fonts";
 import { HOME_ROUTE } from "../constants/routes";
+import { NAME_MAX, nameError } from "../utils/nameValidation";
 
 /** أول فتح للتطبيق: نسأل عن الاسم فقط، ويقدر يتخطى كضيف. كل شيء يُحفظ على الجهاز. */
 export default function WelcomeScreen() {
@@ -44,15 +45,16 @@ export default function WelcomeScreen() {
     router.replace(HOME_ROUTE);
   };
 
-  const trimmed = name.trim();
+  const error = nameError(name, true, "الاسم");
+  const ok = !error;
 
   return (
     <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
-      <StatusBar style="dark" />
+      <StatusBar style="auto" />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <Animated.View style={[styles.content, { opacity: fade, transform: [{ translateY: rise }] }]}>
           <View style={styles.logoWrap}>
-            <AppLogo size={128} />
+            <TextLogo size={260} />
           </View>
 
           <Text style={styles.title}>أهلاً بك في رحاب السنة</Text>
@@ -70,12 +72,14 @@ export default function WelcomeScreen() {
                 placeholder="اكتب اسمك"
                 placeholderTextColor={COLORS.textMuted}
                 style={styles.input}
-                maxLength={24}
+                maxLength={NAME_MAX}
+                autoCorrect={false}
                 returnKeyType="done"
-                onSubmitEditing={() => trimmed && finish(trimmed)}
+                onSubmitEditing={() => ok && finish(name)}
                 textAlign="right"
               />
             </View>
+            {!!name && !!error && <Text style={styles.error}>{error}</Text>}
             <View style={styles.noteRow}>
               <Ionicons name="lock-closed-outline" size={13} color={COLORS.textMuted} />
               <Text style={styles.note}>بياناتك محفوظة على جهازك فقط</Text>
@@ -83,9 +87,9 @@ export default function WelcomeScreen() {
           </View>
 
           <Pressable accessibilityRole="button"
-            style={({ pressed }) => [styles.primary, !trimmed && styles.primaryDisabled, pressed && { opacity: 0.9 }]}
-            disabled={!trimmed}
-            onPress={() => finish(trimmed)}
+            style={({ pressed }) => [styles.primary, !ok && styles.primaryDisabled, pressed && { opacity: 0.9 }]}
+            disabled={!ok}
+            onPress={() => finish(name)}
           >
             <Text style={styles.primaryText}>ابدأ الرحلة</Text>
             <Ionicons name="arrow-back" size={18} color={COLORS.textOnDark} />
@@ -144,12 +148,13 @@ const styles = StyleSheet.create({
   },
   input: { flex: 1, fontSize: 16, color: COLORS.textPrimary, fontFamily: FONTS.semiBold, writingDirection: "rtl" },
   noteRow: { marginTop: 10, flexDirection: "row-reverse", alignItems: "center", gap: 6 },
+  error: { marginTop: 8, fontSize: 12, color: COLORS.danger, fontFamily: FONTS.semiBold, textAlign: "right" },
   note: { fontSize: 12, color: COLORS.textMuted, fontFamily: FONTS.regular },
   primary: {
     marginTop: 22,
     height: 56,
     borderRadius: RADIUS.pill,
-    backgroundColor: COLORS.brand,
+    backgroundColor: COLORS.brandFill,
     flexDirection: "row-reverse",
     alignItems: "center",
     justifyContent: "center",

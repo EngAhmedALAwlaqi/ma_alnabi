@@ -2,7 +2,6 @@ import React, { useMemo, useState } from "react";
 import {
   Alert,
   ScrollView,
-  Share,
   StyleSheet,
   Text,
   View,
@@ -26,10 +25,12 @@ import {
 import { FONTS } from "../../constants/fonts";
 import { RIYADH_LAST, getHijriDate, useUser } from "../../store/UserStore";
 import { getTodayContent } from "../../data/dailyContent";
+import { getTodayQuiz } from "../../data/dailyQuiz";
 import { RIYADH_SOURCE, getRiyadhHadith, riyadhSaveKey } from "../../data/riyadh";
 import { toArabicNumerals } from "../../utils/arabicNumerals";
 import { FridayCard, FridayCurtain, useFridaySunnah } from "../../components/FridaySunnah";
 import { COLORS } from "../../constants/theme";
+import { shareCard } from "../../components/ShareCard";
 
 export default function HomeScreen() {
   const [tasbihModalVisible, setTasbihModalVisible] = useState(false);
@@ -46,6 +47,7 @@ export default function HomeScreen() {
   } = useUser();
   const points = state.points;
   const today = useMemo(() => getTodayContent(), []);
+  const quiz = useMemo(() => getTodayQuiz(), []);
   const hijri = useMemo(() => getHijriDate(), []);
   // سنن الجمعة: الستارة تنزل تلقائياً أول فتح يوم الجمعة، والبطاقة تعيد فتحها
   const friday = useFridaySunnah();
@@ -69,14 +71,14 @@ export default function HomeScreen() {
   };
 
 
-  // النتيجة تظهر في بطاقة السؤال نفسها والنقاط في الشريط العلوي، فلا حاجة لتنبيه إضافي
-  const handleCorrectQuizAnswer = (reward: number) => {
-    answerQuiz(true, reward);
-  };
-
   const handleShareHadith = () => {
     if (!daily) return;
-    Share.share({
+    shareCard({
+      kind: "حديث اليوم",
+      icon: "book-outline",
+      text: daily.hadith.t,
+      source: `رياض الصالحين للإمام النووي، حديث رقم ${toArabicNumerals(hadithN)}`,
+      note: daily.hadith.s ? `(${daily.hadith.s})` : undefined,
       message: `من كتاب رياض الصالحين للإمام النووي
 ${hadithSource}، حديث رقم ${toArabicNumerals(hadithN)}
 
@@ -86,7 +88,7 @@ ${daily.hadith.t}${daily.hadith.s ? `
 
 المصدر: ${RIYADH_SOURCE}
 — تطبيق مع النبي ﷺ`,
-    }).catch(() => {});
+    });
   };
 
   const handleBookmark = () => {
@@ -102,8 +104,19 @@ ${daily.hadith.t}${daily.hadith.s ? `
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
-      <StatusBar style="dark" />
+      <StatusBar style="auto" />
       <TabBarSafeArea>
+
+      {/* 1. الشريط العلوي: ثابت فوق، والمحتوى يتمرر تحته (مثل «عن النبي ﷺ») */}
+      <TopHeader
+        onPressSettings={() => router.push("/settings")}
+        onPressPoints={() =>
+          Alert.alert(
+            "النقاط المباركة",
+            `رصيدك الحالي هو ${points} نقطة مباركة.\n\nتحصل على نقطة مع كل ٥ صلوات على النبي ﷺ، وإجابات صحيحة في سؤال اليوم.`
+          )
+        }
+      />
 
       <ScrollView
         style={styles.scrollView}
@@ -111,17 +124,6 @@ ${daily.hadith.t}${daily.hadith.s ? `
         showsVerticalScrollIndicator={false}
         bounces={true}
       >
-        {/* 1. الشريط العلوي */}
-        <TopHeader
-          onPressProfile={() => router.push("/profile")}
-          onPressSettings={() => router.push("/settings")}
-          onPressPoints={() =>
-            Alert.alert(
-              "النقاط المباركة",
-              `رصيدك الحالي هو ${points} نقطة مباركة.\n\nتحصل على نقطة مع كل ٥ صلوات على النبي ﷺ، وإجابات صحيحة في سؤال اليوم.`
-            )
-          }
-        />
 
         {/* يوم الجمعة فقط: بطاقة سنن الجمعة */}
         {friday.friday && friday.loaded ? (
@@ -145,7 +147,6 @@ ${daily.hadith.t}${daily.hadith.s ? `
 
         {/* 4. صف "أذكار الصباح/المساء" + "السُّبْحَة النبوية" */}
         <QuickActionsRow
-          adhkarCount={23}
           onPressAdhkar={() => router.push("/adhkar")}
           onPressSubha={() => setTasbihModalVisible(true)}
         />
@@ -157,6 +158,7 @@ ${daily.hadith.t}${daily.hadith.s ? `
             sourceText={hadithSource}
             authenticity={daily.hadith.s}
             commentary={daily.hadith.c}
+            weakNote={daily.hadith.w}
             themeLabel=""
             intro={null}
             progressLabel={`حديث ${toArabicNumerals(hadithN)} من ${toArabicNumerals(RIYADH_LAST)} في رحلة الختم`}
@@ -174,10 +176,11 @@ ${daily.hadith.t}${daily.hadith.s ? `
 
         {/* 7. بطاقة "سؤال اليوم" بالتصميم الفاخر المطور */}
         <DailyQuizCard
-          question="في أي عام وُلد النبي ﷺ؟"
+          item={quiz}
+          answered={state.daily.quizAnswered}
+          correct={state.daily.quizCorrect}
           pointsReward={10}
-          onCorrectAnswer={handleCorrectQuizAnswer}
-          onWrongAnswer={() => answerQuiz(false, 0)}
+          onAnswer={(ok) => answerQuiz(ok, 10)}
         />
 
         {/* 7. بطاقة "آية اليوم" مع التفسير الميسر */}
@@ -193,6 +196,7 @@ ${daily.hadith.t}${daily.hadith.s ? `
         <NameOfAllahCard
           name={today.name.name}
           meaning={today.name.meaning}
+          source={today.name.source}
           isRead={state.daily.read.includes("name")}
           onMarkRead={() => markRead("name")}
         />
@@ -201,17 +205,18 @@ ${daily.hadith.t}${daily.hadith.s ? `
         <SunnahCard
           title={today.sunnah.title}
           hadithText={today.sunnah.hadith}
+          source={today.sunnah.source}
           isRead={state.daily.read.includes("sunnah")}
           onMarkRead={() => markRead("sunnah")}
         />
 
-        {/* 10. الكلام الختامي */}
+        {/* 10. الكلام الختامي: أكثر دعاء النبي ﷺ، نصه من رياض الصالحين (١٤٦٧) */}
         <View style={styles.closingSection}>
           <Text style={styles.closingDecor}>✦</Text>
           <Text style={styles.closingText}>
-            «اللَّهُمَّ إِنِّي أَسْأَلُكَ حُبَّكَ، وَحُبَّ مَنْ يُحِبُّكَ، وَحُبَّ عَمَلٍ يُقَرِّبُنِي إِلَى حُبِّكَ»
+            «اللّهم آتنَا في الدُّنيا حسنةً، وفي الآخرة حسَنَةً، وقِنَا عذابَ النَّار»
           </Text>
-          <Text style={styles.closingSource}>رواه الترمذي</Text>
+          <Text style={styles.closingSource}>كان أكثر دعاء النبي ﷺ، متفق عليه</Text>
         </View>
 
         <View style={styles.bottomSpacer} />

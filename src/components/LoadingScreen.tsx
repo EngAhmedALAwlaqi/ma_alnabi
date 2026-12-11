@@ -6,6 +6,7 @@ import { octagramPath } from "./AppLogo";
 import { useReducedMotion } from "./ui";
 import { COLORS } from "../constants/theme";
 import { FONTS } from "../constants/fonts";
+import { startScheme } from "../utils/appearance";
 
 interface LoadingScreenProps {
   /** هل انتهى تحميل البيانات؟ */
@@ -19,7 +20,7 @@ interface LoadingScreenProps {
  * واجهة التحميل: خلفية كريمية فاتحة بنقش نجوم خفيف، الشعار الجديد يظهر بحركة نابضة،
  * وهالة ذهبية تدور حوله، ثم تتلاشى الشاشة بعد جاهزية البيانات.
  */
-export const LoadingScreen: React.FC<LoadingScreenProps> = ({ ready, onFinish, minDuration = 2200 }) => {
+export const LoadingScreen: React.FC<LoadingScreenProps> = ({ ready, onFinish, minDuration = 3000 }) => {
   const [logoScale] = useState(() => new Animated.Value(0.6));
   const [logoOpacity] = useState(() => new Animated.Value(0));
   const [haloRotate] = useState(() => new Animated.Value(0));
@@ -129,8 +130,12 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ ready, onFinish, m
   );
 };
 
-// الشعار الجديد (خط ركاز + ﷺ ذهبية) بخلفية شفافة — نفس صورة شاشة البداية الأصلية
-const LOGO = require("../../assets/images/splash-icon.png");
+// الشعار الجديد (خط ركاز + ﷺ ذهبية) بخلفية شفافة — نفس صورة شاشة البداية الأصلية.
+// في الوضع الداكن نسخة «مع النبي» فيها بيضاء و«ﷺ» ذهبية كما هي
+const LOGO =
+  startScheme() === "dark"
+    ? require("../../assets/images/splash-icon-dark.png")
+    : require("../../assets/images/splash-icon.png");
 
 const PATTERN = [
   { x: 40, y: 90, r: 34 },

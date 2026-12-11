@@ -3,6 +3,7 @@ import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
+import { TextLogo } from "./TextLogo";
 import { toArabicNumerals } from "../utils/arabicNumerals";
 import { FONTS } from "../constants/fonts";
 import { useUserSelector } from "../store/UserStore";
@@ -10,9 +11,7 @@ import { useReducedMotion } from "./ui";
 import { COLORS } from "../constants/theme";
 
 interface TopHeaderProps {
-  userName?: string;
   points?: number;
-  onPressProfile?: () => void;
   onPressSettings?: () => void;
   onPressPoints?: () => void;
 }
@@ -28,14 +27,11 @@ const DEFAULT_ADHKAR = [
 ];
 
 export const TopHeader: React.FC<TopHeaderProps> = (props) => {
-  // يشترك في الاسم والنقاط فقط، فلا يُعاد رسمه مع كل تغيير آخر في الحساب
-  const name = useUserSelector((s) => s.name);
+  // يشترك في النقاط فقط، فلا يُعاد رسمه مع كل تغيير آخر في الحساب
   const statePoints = useUserSelector((s) => s.points);
-  const displayName = name || "ضيف";
-  // الاسم والنقاط تُقرأ من الحساب المحلي ما لم تُمرَّر صراحة
-  const userName = props.userName ?? displayName;
+  // النقاط تُقرأ من الحساب المحلي ما لم تُمرَّر صراحة
   const points = props.points ?? statePoints;
-  const { onPressProfile, onPressSettings, onPressPoints } = props;
+  const { onPressSettings, onPressPoints } = props;
   const [dhikrIndex, setDhikrIndex] = useState(0);
   const [fadeAnim] = useState(() => new Animated.Value(1));
   const [slideAnim] = useState(() => new Animated.Value(0));
@@ -87,15 +83,6 @@ export const TopHeader: React.FC<TopHeaderProps> = (props) => {
     };
   }, [fadeAnim, slideAnim, reduceMotion, paused]);
 
-  const handleProfilePress = () => {
-    Haptics.selectionAsync().catch(() => {});
-    if (onPressProfile) {
-      onPressProfile();
-    } else {
-      router.push("/profile");
-    }
-  };
-
   const handleSettingsPress = () => {
     Haptics.selectionAsync().catch(() => {});
     if (onPressSettings) {
@@ -112,21 +99,8 @@ export const TopHeader: React.FC<TopHeaderProps> = (props) => {
 
   return (
     <View style={styles.container}>
-      {/* 1. دائرة الحرف والترحيب */}
-      <Pressable
-        style={styles.profileSection}
-        onPress={handleProfilePress}
-        accessibilityRole="button"
-        accessibilityLabel={`ملف المستخدم: ${userName}`}
-      >
-        <View style={styles.avatarCircle}>
-          <Text style={styles.avatarText}>{userName.charAt(0)}</Text>
-        </View>
-        <View style={styles.greetingTextContainer}>
-          <Text style={styles.welcomeSubtext}>أهلاً بك</Text>
-          <Text style={styles.userNameText}>{userName}</Text>
-        </View>
-      </Pressable>
+      {/* 1. الشعار: «مع النبي ﷺ» كتابة فقط بلا إطار */}
+      <TextLogo size={96} />
 
       {/* 2. كبسولة الأذكار المرنة في المنتصف */}
       <Pressable
@@ -163,14 +137,14 @@ export const TopHeader: React.FC<TopHeaderProps> = (props) => {
         <Text style={styles.pointsText}>{toArabicNumerals(points)}</Text>
       </Pressable>
 
-      {/* 4. أيقونة الإعدادات / التصفية على أقصى اليسار */}
+      {/* 4. الإعدادات على أقصى اليسار (نفس أيقونة الترس في «رحلتي») */}
       <Pressable
         style={styles.settingsButton}
         onPress={handleSettingsPress}
         accessibilityRole="button"
-        accessibilityLabel="الإعدادات والتصفية"
+        accessibilityLabel="الإعدادات"
       >
-        <Ionicons name="options-outline" size={19} color={COLORS.brandMid} />
+        <Ionicons name="settings-outline" size={19} color={COLORS.brandMid} />
       </Pressable>
     </View>
   );
@@ -184,47 +158,6 @@ const styles = StyleSheet.create({
     paddingTop: 8,
     paddingBottom: 10,
     gap: 8,
-  },
-  profileSection: {
-    flexDirection: "row-reverse",
-    alignItems: "center",
-  },
-  avatarCircle: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: COLORS.brandMid,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 2,
-    borderColor: COLORS.textOnDarkMuted,
-    shadowColor: COLORS.brandMid,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.12,
-    shadowRadius: 3,
-    elevation: 3,
-  },
-  avatarText: {
-    color: COLORS.surface,
-    fontSize: 22,
-    fontFamily: FONTS.bold,
-  },
-  greetingTextContainer: {
-    marginRight: 6,
-    justifyContent: "center",
-    alignItems: "flex-end",
-  },
-  welcomeSubtext: {
-    color: COLORS.goldDark,
-    fontSize: 12,
-    fontFamily: FONTS.semiBold,
-    textAlign: "right",
-  },
-  userNameText: {
-    color: COLORS.brand,
-    fontSize: 15,
-    fontFamily: FONTS.bold,
-    textAlign: "right",
   },
   dhikrCapsule: {
     flex: 1,
@@ -269,7 +202,7 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: COLORS.brandDeep,
+    shadowColor: COLORS.shadowStrong,
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.05,
     shadowRadius: 2,
